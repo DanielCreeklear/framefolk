@@ -20,7 +20,7 @@ flowchart TD
     Canvas --> Review[Inspect at native size and integer zoom]
 ```
 
-Reference roles should stay simple and explicit: character identity, style, palette, or pose. The project keeps the original reference and the editable sprite as separate assets.
+Reference roles should stay simple and explicit: subject identity, style, palette, pose, or composition. The project keeps the original reference and editable artwork as separate assets.
 
 ## Agent edit and human review
 
@@ -54,7 +54,7 @@ sequenceDiagram
     participant Project as Local project
     participant Studio as Visual editor
 
-    Person->>Host: Request a sprite or targeted edit
+    Person->>Host: Request pixel art or a targeted edit
     Host->>MCP: Read project summary
     MCP->>Core: Get summary and constraints
     Core->>Project: Read manifest and relevant asset
@@ -91,7 +91,7 @@ Video is composed from editable project assets. The timeline references scenes a
 
 ```mermaid
 flowchart TD
-    Assets[Approved sprites, animations, and backgrounds] --> Story[Describe or outline a short video]
+    Assets[Approved pixel art and animations] --> Story[Describe or outline a visual sequence when useful]
     Story --> Scenes[Create a small ordered scene list]
     Scenes --> Compose[Set scene duration, framing, and title cards]
     Compose --> Audio[Optionally add one soundtrack and set trim and volume]
@@ -109,13 +109,13 @@ The MVP timeline is intentionally narrow: short sequences, project-owned artwork
 
 ```mermaid
 flowchart LR
-    Idea[Idea, sprite, or references] --> Project[Editable project assets]
-    Project --> Sprite[Sprite editing]
-    Sprite --> Animation[Frame animation]
+    Idea[Idea, existing artwork, or references] --> Project[Editable project assets]
+    Project --> Asset[Pixel-art asset editing]
+    Asset --> Animation[Frame animation]
     Project --> Scenes[Short video scenes]
     Animation --> Scenes
-    Sprite --> Scenes
-    Animation --> GameExport[Sprite sheet and frame export]
+    Asset --> Scenes
+    Animation --> Export[Frame and sprite-sheet export]
     Scenes --> VideoExport[Video and frame-sequence export]
 ```
 

@@ -67,7 +67,7 @@ function createServer(): McpServer {
   server.registerTool("project_create", {
     description: "Create and activate a blank local pixel-art project. Canvas edges must be between 1 and 512 pixels. Returns the new project and initial frame IDs.",
     inputSchema: z.object({
-      name: z.string().trim().min(1).max(100).default("Untitled sprite"),
+      name: z.string().trim().min(1).max(100).default("Untitled pixel art project"),
       width: z.number().int().min(1).max(512).default(32),
       height: z.number().int().min(1).max(512).default(32),
     }),
@@ -107,7 +107,7 @@ function createServer(): McpServer {
   }, textResult));
 
   server.registerTool("asset_create", {
-    description: "Create a blank still or animation asset in a project without opening the Studio. Dimensions default to the project canvas. Use separate still assets for distinct video shots.",
+    description: "Create a blank still or animation asset in a project without opening the Studio. Dimensions default to the project canvas. Use it for any new independent asset or animation, as appropriate to the project.",
     inputSchema: z.object({
       projectId: z.string().uuid(),
       baseRevision: z.number().int().nonnegative(),

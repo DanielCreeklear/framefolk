@@ -1,8 +1,8 @@
 # Framefolk
 
-An open-source, agent-native workspace for making editable pixel art, sprite animations, and short pixel-art videos.
+An open-source, agent-native workspace for making editable pixel art, frame animations, and short pixel-art videos.
 
-Framefolk is for game developers who know what they want to see, but do not necessarily know how to draw it. Start with a description, an existing sprite, or visual references. Work on a real pixel grid, keep every change editable, and use the AI agent you already prefer.
+Framefolk is for creators who want pixel art without having to draw every pixel by hand. Start from a description or existing artwork, then create or refine sprites, icons, environments, animations, or short visual sequences on an editable pixel grid with the AI agent you already prefer. No single project type or use case is assumed.
 
 > **Project status:** early development. The local studio supports PNG projects, manual pixel editing, basic sprite animations, a simple scene sequence, browser-based video export, and an MCP server. Reference-image workflows, audio, richer scene controls, and the CLI fallback are not implemented yet. See [implementation status](docs/implementation-status.md).
 
@@ -10,13 +10,13 @@ Framefolk is for game developers who know what they want to see, but do not nece
 
 Framefolk provides one local project and one visual workspace. A person can inspect and refine artwork while an AI agent works through a small, portable tool interface.
 
-The first version is intended to support:
+The first version is intended to support different pixel-art projects, including:
 
-- Starting from a prompt, an existing PNG sprite, or selected references.
+- Starting from a description, existing PNG artwork, or selected references.
 - Editing on a fixed pixel grid with a project palette.
 - Reviewing, undoing, and manually refining agent changes.
-- Creating a short looping sprite animation.
-- Assembling a short pixel-art video from editable scenes, sprites, and animations.
+- Creating a short looping animation from pixel-art frames.
+- Assembling a short pixel-art video from editable scenes, artwork, and animations for the creator's chosen purpose.
 - Exporting PNG frames, sprite sheets with metadata, and a video file.
 
 ## Design principles

@@ -11,7 +11,7 @@ This page separates the product contract from what the current code actually sup
 - Build an ordered sequence of still or animated assets and export it through a browser `MediaRecorder` when the browser supports a usable format.
 - Use MCP to inspect project metadata and previews, draw bounded pixel batches, edit animation frames and scene order, undo, and export PNG assets.
 - Create and activate a blank project through MCP without opening the Studio UI.
-- Create blank still or animation assets through MCP so video shots can be separate editable scenes.
+- Create blank still or animation assets through MCP for any independent asset or animation in the project.
 - Draw filled or outlined ellipses, mirror the current batch across the vertical centerline, and request enlarged previews for close pixel-cluster review.
 - Install the Framefolk local plugin in ChatGPT Desktop's local plugin catalog with `npm run setup:chatgpt` after building the repository.
 - Store editable project files locally as a JSON manifest and PNG files.

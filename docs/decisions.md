@@ -4,11 +4,11 @@
 
 - **Project name:** Framefolk.
 - **License:** MIT.
-- **Primary user:** independent game developer who wants pixel-art help and already uses an AI coding agent.
+- **Primary user:** creator working on any pixel-art project who wants AI assistance and editable results. Game development is an important use case, not the assumed one.
 - **Integration direction:** MCP first, CLI fallback, shared local engine and project.
 - **AI provider:** supplied by the agent host; no bundled provider in the MVP.
 - **Hardware:** no GPU requirement for the editor, pixel engine, or export pipeline.
-- **First asset scope:** editable sprites, short sprite loops, and short pixel-art videos assembled from project assets.
+- **First asset scope:** editable pixel-art assets (including sprites and icons), short asset animations, and short project-specific videos assembled from project assets.
 - **Video approach:** render a simple timeline of project-owned stills, title cards, and sprite animations; do not require AI video generation.
 - **Video audio:** allow one optional soundtrack with simple trim and volume controls; no multitrack mixing or effects in the MVP.
 - **Technical specification:** use a local TypeScript/Node app with a pure CPU renderer, readable folder project, deterministic PNG sequence, and browser-detected `MediaRecorder` video export; see [Technical specification v1](technical-spec.md).
