@@ -19,7 +19,7 @@ body { margin: 0; min-width: 360px; min-height: 100vh; }
 button, input, select { font: inherit; }
 button { color: inherit; }
 
-.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.app-shell { height: 100vh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .topbar { height: 76px; flex: 0 0 76px; display: flex; align-items: center; gap: 34px; padding: 0 26px; background: #151718; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #f1f0eb; font-size: 16px; font-weight: 700; letter-spacing: -.045em; text-decoration: none; }
 .brand-mark { width: 29px; height: 29px; display: inline-grid; place-items: center; color: var(--accent-ink); background: var(--accent); border-radius: 7px 7px 7px 2px; font-family: "DM Mono", monospace; font-size: 19px; font-weight: 500; }
@@ -39,7 +39,7 @@ button { color: inherit; }
 .file-button { position: relative; overflow: hidden; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
-.workspace { min-height: calc(100vh - 76px); display: grid; grid-template-columns: 66px minmax(0, 1fr) 278px; }
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 66px minmax(0, 1fr) 278px; }
 .tool-rail { display: flex; align-items: center; flex-direction: column; gap: 8px; padding: 18px 0; background: #151718; border-right: 1px solid var(--line); }
 .tool-button { width: 38px; height: 38px; display: grid; place-items: center; color: #aab0ac; background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer; font-size: 20px; }
 .tool-button:hover { color: #eef0e9; background: #222627; }
@@ -52,7 +52,7 @@ button { color: inherit; }
 .rail-spacer { flex: 1; }
 .tool-hint { color: #68716e; font: 10px "DM Mono", monospace; }
 
-.canvas-workspace { min-width: 0; display: flex; flex-direction: column; background: #111314; }
+.canvas-workspace { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #111314; }
 .canvas-toolbar { height: 63px; flex: 0 0 63px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--line); }
 .asset-title { display: flex; align-items: center; gap: 10px; }
 .asset-icon { width: 31px; height: 31px; display: grid; place-items: center; color: var(--accent); background: #24291f; border: 1px solid #343d2b; border-radius: 6px; font-size: 17px; }
@@ -67,14 +67,14 @@ button { color: inherit; }
 .toolbar-divider { width: 1px; height: 20px; margin: 0 5px; background: var(--line); }
 .zoom-label { width: 34px; color: var(--muted); text-align: center; font: 10px "DM Mono", monospace; }
 .export-button { margin-left: 9px; }
-.canvas-stage { flex: 1; min-height: 420px; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 35px; background-color: #101213; background-image: radial-gradient(#282d2d 1px, transparent 1px); background-size: 18px 18px; }
+.canvas-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 35px; background-color: #101213; background-image: radial-gradient(#282d2d 1px, transparent 1px); background-size: 18px 18px; }
 .canvas-mat { max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; background: #16191a; border: 1px solid #252a2b; border-radius: 4px; box-shadow: 0 22px 65px #0008, 0 2px 0 #252a2b; }
 .canvas-frame { flex: none; background-color: #f7f7f3; background-image: linear-gradient(45deg, #dfe2df 25%, transparent 25%), linear-gradient(-45deg, #dfe2df 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #dfe2df 75%), linear-gradient(-45deg, transparent 75%, #dfe2df 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
 .pixel-canvas { display: block; image-rendering: pixelated; cursor: crosshair; }
 .canvas-status { height: 30px; flex: 0 0 30px; display: flex; align-items: center; gap: 17px; padding: 0 19px; color: #747d79; border-top: 1px solid #202425; font: 9px "DM Mono", monospace; }
 .canvas-status span + span::before { content: "·"; margin-right: 17px; color: #464d4c; }
 
-.inspector { display: flex; flex-direction: column; max-height: calc(100vh - 76px); overflow-y: auto; padding: 19px 17px; background: var(--panel); border-left: 1px solid var(--line); }
+.inspector { min-height: 0; display: flex; flex-direction: column; max-height: 100%; overflow-y: auto; padding: 19px 17px; background: var(--panel); border-left: 1px solid var(--line); }
 .panel-tabs { display: flex; gap: 4px; margin: -5px 0 20px; padding: 3px; background: #111415; border: 1px solid #262c2c; border-radius: 7px; }
 .panel-tabs button { flex: 1; height: 28px; color: #828b86; background: transparent; border: 0; border-radius: 4px; cursor: pointer; font-size: 10px; }
 .panel-tabs button:hover { color: #d8ddd6; }
@@ -151,19 +151,19 @@ button { color: inherit; }
 }
 
 @media (max-width: 620px) {
-  .topbar { height: auto; min-height: 72px; flex-wrap: wrap; gap: 12px 18px; padding: 12px 15px; }
+  .topbar { height: auto; min-height: 72px; flex: 0 0 auto; flex-wrap: wrap; gap: 12px 18px; padding: 12px 15px; }
   .project-heading { min-width: 0; }
   .project-heading select { max-width: 135px; font-size: 12px; }
   .top-actions { gap: 6px; }
   .save-state { display: none; }
   .button { height: 32px; padding: 0 9px; font-size: 10px; }
-  .workspace { min-height: calc(100vh - 72px); grid-template-columns: 48px minmax(0, 1fr); }
+  .workspace { min-height: 0; grid-template-columns: 48px minmax(0, 1fr); }
   .tool-rail { padding-top: 12px; }
   .canvas-toolbar { padding: 0 11px; }
   .export-button { display: none; }
-  .canvas-stage { min-height: 360px; padding: 15px; justify-content: flex-start; }
+  .canvas-stage { min-height: 0; padding: 15px; justify-content: flex-start; }
   .canvas-mat { margin: auto; padding: 8px; }
-  .inspector { padding: 15px 12px; }
+  .inspector { max-height: 48%; padding: 15px 12px; }
 }
 
 .onion-toggle { display: flex; align-items: center; gap: 7px; margin: -5px 0 12px; color: #9da7a0; font-size: 10px; cursor: pointer; }

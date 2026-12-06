@@ -1,6 +1,6 @@
 {
   "name": "framefolk",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Create editable pixel art, animations, and short visual sequences for different projects.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json"

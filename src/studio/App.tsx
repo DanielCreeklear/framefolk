@@ -15,7 +15,10 @@ export function App() {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [color, setColor] = useState("#f2e6c8");
   const [eraser, setEraser] = useState(false);
-  const [zoom, setZoom] = useState(10);
+  const [zoom, setZoom] = useState(1);
+  const [fitToView, setFitToView] = useState(true);
+  const canvasStageRef = useRef<HTMLDivElement>(null);
+  const canvasMatRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [onionSkin, setOnionSkin] = useState(false);
   const [activeLayerId, setActiveLayerId] = useState("base");
@@ -56,6 +59,34 @@ export function App() {
     : playbackMode !== "once" && playbackSequence.length > 1 ? playbackSequence[0].id : undefined;
   const timeline = project?.timeline ?? { fps: 24 as const, outputScale: 4, scenes: [], soundtrack: null };
   const scenes = timeline.scenes;
+
+  useEffect(() => {
+    const stage = canvasStageRef.current;
+    const mat = canvasMatRef.current;
+    if (!stage || !mat || !fitToView || !asset) return;
+    const assetWidth = asset.width;
+    const assetHeight = asset.height;
+
+    const fitCanvas = () => {
+      const stageStyle = window.getComputedStyle(stage);
+      const matStyle = window.getComputedStyle(mat);
+      const stageWidthInsets = parseFloat(stageStyle.paddingLeft) + parseFloat(stageStyle.paddingRight);
+      const stageHeightInsets = parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom);
+      const matWidthInsets = parseFloat(matStyle.paddingLeft) + parseFloat(matStyle.paddingRight)
+        + parseFloat(matStyle.borderLeftWidth) + parseFloat(matStyle.borderRightWidth);
+      const matHeightInsets = parseFloat(matStyle.paddingTop) + parseFloat(matStyle.paddingBottom)
+        + parseFloat(matStyle.borderTopWidth) + parseFloat(matStyle.borderBottomWidth);
+      const availableWidth = stage.clientWidth - stageWidthInsets - matWidthInsets;
+      const availableHeight = stage.clientHeight - stageHeightInsets - matHeightInsets;
+      const scale = Math.floor(Math.min(availableWidth / assetWidth, availableHeight / assetHeight));
+      setZoom(Math.max(1, Math.min(20, scale)));
+    };
+
+    fitCanvas();
+    const observer = new ResizeObserver(fitCanvas);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [asset?.height, asset?.width, fitToView]);
 
   const refreshProject = useCallback(async () => {
     const [projectResult, listResult] = await Promise.all([
@@ -410,6 +441,7 @@ export function App() {
     const nextAsset = project?.assets.find((item) => item.id === assetId);
     if (!nextAsset) return;
     setSelectedAssetId(assetId);
+    setFitToView(true);
     setSelectedFrameId(nextAsset.frames[0]?.id ?? "");
     setPlaybackPosition(0);
     setActiveTagId("");
@@ -461,15 +493,16 @@ export function App() {
             <div className="canvas-controls">
               <button className="icon-control" onClick={undo} disabled={busy} aria-label="Desfazer última alteração" title="Desfazer">↶</button>
               <span className="toolbar-divider" />
-              <button className="icon-control" onClick={() => setZoom((value) => Math.max(2, value - 2))} aria-label="Diminuir zoom">−</button>
+              <button className="icon-control" onClick={() => { setFitToView(false); setZoom((value) => Math.max(1, value - 2)); }} aria-label="Diminuir zoom">−</button>
               <span className="zoom-label">{zoom}×</span>
-              <button className="icon-control" onClick={() => setZoom((value) => Math.min(20, value + 2))} aria-label="Aumentar zoom">+</button>
+              <button className="icon-control" onClick={() => { setFitToView(false); setZoom((value) => Math.min(20, value + 2)); }} aria-label="Aumentar zoom">+</button>
+              <button className="icon-control fit-control" onClick={() => setFitToView(true)} aria-label="Enquadrar canvas" title="Enquadrar canvas">⛶</button>
               <button className="button button-subtle export-button" onClick={exportCurrentFrame}>Exportar PNG</button>
             </div>
           </div>
 
-          <div className="canvas-stage">
-            <div className="canvas-mat">
+          <div className="canvas-stage" ref={canvasStageRef}>
+            <div className="canvas-mat" ref={canvasMatRef}>
               <PixelCanvas
                 project={project}
                 asset={asset}
