@@ -10,6 +10,7 @@ This page separates the product contract from what the current code actually sup
 - Export a frame, sprite sheet, and sprite-sheet metadata.
 - Build an ordered sequence of still or animated assets and export it through a browser `MediaRecorder` when the browser supports a usable format.
 - Use MCP to inspect project metadata and previews, draw bounded pixel batches, edit animation frames and scene order, undo, and export PNG assets.
+- Install the Framefolk local plugin in ChatGPT Desktop's local plugin catalog with `npm run setup:chatgpt` after building the repository.
 - Store editable project files locally as a JSON manifest and PNG files.
 
 ## Not implemented yet
@@ -19,6 +20,7 @@ This page separates the product contract from what the current code actually sup
 - Multiple independently placed layers per scene, transitions, title-card helpers, and soundtrack import/playback.
 - A deterministic composed PNG frame-sequence export and the corresponding fallback when browser video encoding is unavailable.
 - A CLI fallback for agent hosts that do not support MCP.
+- A hosted remote MCP endpoint for ChatGPT web/mobile or cloud-only agents.
 - The full renderer, schema validation, path/symlink safeguards, and durable transaction journal described by the technical specification.
 
 The current video editor is intentionally a small scene sequence: one centered asset per scene, hard cuts, and a browser-recorded video. It is not yet the full video scope in the MVP definition.

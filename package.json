@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && tsc -p tsconfig.server.json && vite build",
     "start": "node dist-server/dev-server.js",
     "mcp": "tsx src/mcp.ts",
-    "mcp:built": "node dist-server/mcp.js"
+    "mcp:built": "node dist-server/mcp.js",
+    "setup:chatgpt": "node scripts/setup-chatgpt-plugin.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

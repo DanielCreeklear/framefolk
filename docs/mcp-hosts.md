@@ -15,6 +15,12 @@ The MCP entry point is `dist-server/mcp.js`. Use absolute paths in host configur
 
 To choose where projects are stored, set `FRAMEFOLK_WORKSPACE` in both the MCP process environment and the terminal that starts the studio. If it is unset, Framefolk uses `.framefolk` under the process working directory.
 
+## ChatGPT desktop local plugin
+
+ChatGPT Desktop runs Framefolk from its local plugin catalog rather than from a plain MCP server entry. After installing dependencies and building, run `npm run setup:chatgpt` from the repository root. Restart the ChatGPT desktop app, then enable or mention `@framefolk` in a local chat. The plugin starts the MCP server from this checkout and shares its `.framefolk` workspace with the studio.
+
+This path is for ChatGPT Desktop local sessions. ChatGPT web and mobile cannot start this local process; they need a remote MCP connection. See [Install Framefolk for an AI agent](../INSTALL_FOR_AGENTS.md) for the full setup and limitations.
+
 ## Codex
 
 Add this to `~/.codex/config.toml`:

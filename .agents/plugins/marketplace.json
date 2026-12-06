@@ -1,0 +1,17 @@
+{
+  "name": "framefolk-local",
+  "plugins": [
+    {
+      "name": "framefolk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/framefolk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creative"
+    }
+  ]
+}

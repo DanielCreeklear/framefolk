@@ -29,7 +29,7 @@ The first version is intended to support:
 
 ## Proposed integration
 
-MCP is the available integration for local coding-agent hosts. A CLI fallback is planned for agents that can run commands but do not support MCP. The visual editor and the agent operate on the same project when configured with the same workspace directory.
+MCP is the integration for local coding-agent hosts. A local plugin package also connects ChatGPT Desktop's local sessions to the same MCP server. ChatGPT web and mobile cannot start a process on the user's computer; they require a separate reachable remote connection. A CLI fallback is planned for agents that do not support MCP. The visual editor and agent operate on the same project when configured with the same workspace directory.
 
 Framefolk will not require an image-generation or video-generation model, or a GPU. The selected AI agent may use a cloud or local model according to the user's own setup. Video is assembled and rendered from project assets; it is not generated as a flattened AI video.
 

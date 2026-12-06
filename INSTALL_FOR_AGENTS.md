@@ -18,6 +18,18 @@ npm run build
 Keep the absolute path to this checkout as `<FRAMEFOLK_REPO>`. The MCP entry point is `<FRAMEFOLK_REPO>/dist-server/mcp.js`.
 On Windows, use forward slashes in configuration paths, for example `C:/Users/you/src/framefolk`, to avoid escaping backslashes in TOML and JSON.
 
+## ChatGPT desktop / Work mode
+
+The local plugin package is in `plugins/framefolk`. After installing dependencies and building, run this from the repository root:
+
+```sh
+npm run setup:chatgpt
+```
+
+The command records this checkout path in the user's Framefolk settings and registers the local plugin marketplace with Codex. Restart the ChatGPT desktop app, open a new local chat, and select or mention `@framefolk`. If it is missing from the plugin directory, confirm that the app opened this machine's local session and that the build completed. The plugin starts the MCP server from this checkout and stores projects in its `.framefolk` folder by default.
+
+This local plugin is for the ChatGPT desktop app's local sessions. It does not make the tools available in ChatGPT web, mobile, or a cloud-only session. Those surfaces need a reachable remote MCP connection; they cannot start a process on this computer. [ChatGPT plugin support and local MCP limits](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt).
+
 ## Connect your agent
 
 Configure the host to start this command, replacing `<FRAMEFOLK_REPO>` with the checkout path:
