@@ -21,6 +21,8 @@ Start from a short description, a PNG sprite, or visual references; produce an e
 5. Create a short looping animation from the same character.
 6. Export PNG frames and a sprite sheet with metadata.
 
+The detailed paths, review loop, and host-to-editor data flow are shown in [User and system flows](flows.md).
+
 ## Acceptance criteria for the first usable release
 
 - A project made from any of the three starting points can be saved and reopened without losing its editable canvas data.
@@ -34,6 +36,17 @@ Start from a short description, a PNG sprite, or visual references; produce an e
 ## First-version limits
 
 The first version is for individual sprites and short loops. It is not a video editor, a full pixel-art editor replacement, or a complete game-art pipeline.
+
+The first animation should use a small frame count and explicit review. The exact canvas and frame ceilings will be chosen after a working slice establishes a responsive baseline on ordinary CPU hardware.
+
+## Delivery sequence
+
+1. **Editable canvas:** open a project, import a PNG or make a blank sprite, edit pixels by hand, save, reopen, and export.
+2. **Agent edits:** expose a compact batch-edit and inspect interface over MCP; show a reversible change in the same editor.
+3. **Short animation:** add frames, onion-skin preview, playback, and sprite-sheet export.
+4. **Input polish:** make prompt, existing sprite, and references converge on the same project workflow.
+
+This sequence brings the editable source and visual review forward. Animation and provider breadth depend on that foundation working first.
 
 ## Success signal
 

@@ -22,3 +22,12 @@
 ## Name note
 
 Framefolk is a working project name selected after a public search did not surface an exact matching pixel-art project. This is not a trademark clearance.
+
+## Current implementation order
+
+1. Establish the editable project and canvas path.
+2. Add local pixel operations and preview/export.
+3. Expose the same operations through MCP.
+4. Add short animation and the three project entry paths.
+
+This order is chosen to prove the shared project model before adding agent protocol work.

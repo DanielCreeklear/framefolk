@@ -4,7 +4,7 @@ An open-source, agent-native workspace for making editable pixel art and sprite 
 
 Framefolk is for game developers who know what they want to see, but do not necessarily know how to draw it. Start with a description, an existing sprite, or visual references. Work on a real pixel grid, keep every change editable, and use the AI agent you already prefer.
 
-> **Project status:** discovery and initial project definition. The editor and pixel-art engine have not been implemented yet.
+> **Project status:** early development. Product flows and the first MVP boundary are documented; the editor and pixel-art engine are not implemented yet.
 
 ## Product direction
 
@@ -40,6 +40,7 @@ Full video authoring, 3D animation, skeletal rigging, tile-map editing, game-eng
 
 - [MVP definition](docs/mvp.md)
 - [Architecture proposal](docs/architecture.md)
+- [User and system flows](docs/flows.md)
 - [Decisions and open questions](docs/decisions.md)
 - [License](LICENSE)
 

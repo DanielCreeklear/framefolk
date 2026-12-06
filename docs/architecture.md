@@ -41,3 +41,9 @@ Start with a few batched tools rather than a large collection of single-pixel to
 - MCP protocol output must stay separate from application logs.
 - The tool should only modify the selected project and should report exactly what changed.
 - Keep dependency count small; add native processing or a desktop wrapper only after a measured need.
+
+## First implementation boundary
+
+Build the deterministic project and canvas path before adding an AI provider. The first implementation should prove that one project can be opened, edited in the UI, changed through a batch operation, inspected, and exported without duplicating document rules between the editor and agent adapter.
+
+MCP is an adapter boundary, not the application architecture. The core must remain callable directly by the UI and CLI so it can be reasoned about and used without a running model.
