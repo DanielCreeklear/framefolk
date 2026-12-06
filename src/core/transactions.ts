@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
-import { readManifest, summarizeProject, writeJsonAtomic } from "./project.js";
+import { readManifest, summarizeProject, writeFileAtomic, writeJsonAtomic } from "./project.js";
 import type { ProjectManifest, ProjectSummary } from "./types.js";
 
 interface FileChange {
@@ -15,13 +14,6 @@ interface UndoEntry {
 }
 
 const undoHistory = new Map<string, UndoEntry[]>();
-
-async function writeBufferAtomic(filePath: string, content: Buffer): Promise<void> {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
-  await writeFile(temporaryPath, content);
-  await rename(temporaryPath, filePath);
-}
 
 function safeAssetPath(projectDirectory: string, relativePath: string): string {
   if (path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes("..")) {
@@ -55,7 +47,7 @@ export async function applyTransaction(
           if (error.code !== "ENOENT") throw error;
         });
       } else {
-        await writeBufferAtomic(absolutePath, change.content);
+        await writeFileAtomic(absolutePath, change.content);
       }
       written.push(change.path);
     }
@@ -64,7 +56,7 @@ export async function applyTransaction(
     for (const relativePath of written.reverse()) {
       const previous = filesBefore.get(relativePath);
       const absolutePath = safeAssetPath(projectDirectory, relativePath);
-      if (previous) await writeBufferAtomic(absolutePath, previous);
+      if (previous) await writeFileAtomic(absolutePath, previous);
       else await unlink(absolutePath).catch(() => undefined);
     }
     throw error;
@@ -103,7 +95,7 @@ export async function undoTransaction(projectDirectory: string, expectedRevision
     for (const [relativePath, content] of changedFiles) {
       const absolutePath = safeAssetPath(projectDirectory, relativePath);
       if (content === null) await unlink(absolutePath).catch(() => undefined);
-      else await writeBufferAtomic(absolutePath, content);
+      else await writeFileAtomic(absolutePath, content);
       written.push(relativePath);
     }
     await writeJsonAtomic(manifestPath, restored);
@@ -111,7 +103,7 @@ export async function undoTransaction(projectDirectory: string, expectedRevision
     for (const relativePath of written.reverse()) {
       const previous = rollback.get(relativePath);
       const absolutePath = safeAssetPath(projectDirectory, relativePath);
-      if (previous) await writeBufferAtomic(absolutePath, previous);
+      if (previous) await writeFileAtomic(absolutePath, previous);
       else await unlink(absolutePath).catch(() => undefined);
     }
     history.push(entry);

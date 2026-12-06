@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
 import type { PixelAsset, ProjectManifest, ProjectSummary } from "./types.js";
@@ -7,11 +7,9 @@ import type { PixelAsset, ProjectManifest, ProjectSummary } from "./types.js";
 export const MAX_CANVAS_EDGE = 512;
 
 export function createBlankPng(width: number, height: number): Buffer {
-  return PNG.sync.write({
-    width,
-    height,
-    data: Buffer.alloc(width * height * 4),
-  });
+  const image = new PNG({ width, height });
+  image.data.fill(0);
+  return PNG.sync.write(image);
 }
 
 export function decodePng(buffer: Buffer): PNG {
@@ -70,9 +68,38 @@ export function createManifest(name: string, width: number, height: number): {
 }
 
 export async function writeJsonAtomic(filePath: string, value: unknown): Promise<void> {
+  await writeFileAtomic(filePath, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+export async function writeFileAtomic(filePath: string, content: Buffer | string): Promise<void> {
+  await mkdir(path.dirname(filePath), { recursive: true });
   const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
-  await writeFile(temporaryPath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-  await rename(temporaryPath, filePath);
+  await writeFile(temporaryPath, content);
+  try {
+    await rename(temporaryPath, filePath);
+  } catch (error) {
+    const issue = error as NodeJS.ErrnoException;
+    if (process.platform !== "win32" || !["EEXIST", "EPERM", "ENOTEMPTY"].includes(issue.code ?? "")) {
+      await unlink(temporaryPath).catch(() => undefined);
+      throw error;
+    }
+
+    const backupPath = `${filePath}.${randomUUID()}.bak`;
+    try {
+      await rename(filePath, backupPath);
+    } catch (backupError) {
+      await unlink(temporaryPath).catch(() => undefined);
+      throw backupError;
+    }
+    try {
+      await rename(temporaryPath, filePath);
+    } catch (replaceError) {
+      await rename(backupPath, filePath);
+      await unlink(temporaryPath).catch(() => undefined);
+      throw replaceError;
+    }
+    await unlink(backupPath).catch(() => undefined);
+  }
 }
 
 export async function createProjectFiles(
