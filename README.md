@@ -44,6 +44,7 @@ Long-form or general-purpose video editing, AI video generation, 3D animation, s
 - [Technical specification v1](docs/technical-spec.md)
 - [Implementation status and next gaps](docs/implementation-status.md)
 - [MCP setup for agent hosts](docs/mcp-hosts.md)
+- [Install Framefolk for an AI agent](INSTALL_FOR_AGENTS.md)
 - [User and system flows](docs/flows.md)
 - [Decisions and open questions](docs/decisions.md)
 - [License](LICENSE)
