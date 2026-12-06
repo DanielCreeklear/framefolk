@@ -194,7 +194,7 @@ Keep the MCP surface small and batched. Every mutation includes a `projectId` an
 | `project.undo` | Revert the last accepted transaction. | New revision, restored prior state, and affected assets. |
 | `project.export` | Export a sprite sheet, frame sequence, or video using bounded options. | Output paths, format, frame count, and warnings. |
 
-Pixel operations in `asset.draw` are limited to `setPixelRun`, `fillRect`, `line`, and `replaceColor`. Flood fill, free-form scripting, arbitrary file writes, and model-generated binary blobs are out of scope. A batch is capped at 256 operations and 65,536 changed pixels. Validate operation bounds, palette rules, asset dimensions, and revision before writing anything.
+Pixel operations in `asset.draw` are limited to `setPixelRun`, `fillRect`, `ellipse`, `line`, `mirrorX`, and `replaceColor`. `mirrorX` mirrors the edits already made in the current batch across the canvas's vertical centerline. Flood fill, free-form scripting, arbitrary file writes, and model-generated binary blobs are out of scope. A batch is capped at 256 operations and 65,536 changed pixels. Validate operation bounds, palette rules, asset dimensions, and revision before writing anything.
 
 Transaction semantics:
 

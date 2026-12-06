@@ -50,7 +50,9 @@ async function safely<T>(operation: () => Promise<T>, format: (value: T) => Retu
 const drawingOperation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("setPixelRun"), x: z.number().int(), y: z.number().int(), colors: z.array(z.string()).min(1).max(512) }),
   z.object({ op: z.literal("fillRect"), x: z.number().int(), y: z.number().int(), width: z.number().int().positive(), height: z.number().int().positive(), color: z.string() }),
+  z.object({ op: z.literal("ellipse"), x: z.number().int(), y: z.number().int(), width: z.number().int().positive(), height: z.number().int().positive(), color: z.string(), filled: z.boolean() }),
   z.object({ op: z.literal("line"), x1: z.number().int(), y1: z.number().int(), x2: z.number().int(), y2: z.number().int(), color: z.string() }),
+  z.object({ op: z.literal("mirrorX") }),
   z.object({
     op: z.literal("replaceColor"),
     from: z.string(),
@@ -60,7 +62,7 @@ const drawingOperation = z.discriminatedUnion("op", [
 ]);
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: "framefolk", version: "0.1.1" });
+  const server = new McpServer({ name: "framefolk", version: "0.1.2" });
 
   server.registerTool("project_create", {
     description: "Create and activate a blank local pixel-art project. Canvas edges must be between 1 and 512 pixels. Returns the new project and initial frame IDs.",
@@ -105,9 +107,14 @@ function createServer(): McpServer {
   }, textResult));
 
   server.registerTool("asset_preview", {
-    description: "Return a small pixel-perfect preview of one asset frame. Call only when visual inspection is needed; the default is the active animation's first frame.",
-    inputSchema: z.object({ projectId: z.string().uuid().optional(), assetId: z.string().uuid().optional(), frameId: z.string().uuid().optional() }),
-  }, async ({ projectId, assetId, frameId }) => {
+    description: "Return a small pixel-perfect preview of one asset frame. Use scale 2-4 only when inspecting pixel clusters; the default is a compact native preview.",
+    inputSchema: z.object({
+      projectId: z.string().uuid().optional(),
+      assetId: z.string().uuid().optional(),
+      frameId: z.string().uuid().optional(),
+      scale: z.number().int().min(1).max(4).default(1),
+    }),
+  }, async ({ projectId, assetId, frameId, scale }) => {
     try {
       const params = new URLSearchParams();
       if (projectId) params.set("projectId", projectId);
@@ -116,14 +123,14 @@ function createServer(): McpServer {
       const response = await requestApi(`/api/frame.png?${params.toString()}`);
       if (!response.ok) throw new Error("Frame não encontrado no projeto.");
       const image = PNG.sync.read(Buffer.from(await response.arrayBuffer()));
-      const scale = Math.min(1, 128 / Math.max(image.width, image.height));
-      const width = Math.max(1, Math.round(image.width * scale));
-      const height = Math.max(1, Math.round(image.height * scale));
+      const previewScale = Math.min(1, 128 / Math.max(image.width, image.height)) * scale;
+      const width = Math.max(1, Math.round(image.width * previewScale));
+      const height = Math.max(1, Math.round(image.height * previewScale));
       const preview = new PNG({ width, height });
       for (let y = 0; y < height; y += 1) {
         for (let x = 0; x < width; x += 1) {
-          const sourceX = Math.floor(x / scale);
-          const sourceY = Math.floor(y / scale);
+          const sourceX = Math.floor(x / previewScale);
+          const sourceY = Math.floor(y / previewScale);
           const sourceOffset = (sourceY * image.width + sourceX) * 4;
           const targetOffset = (y * width + x) * 4;
           image.data.copy(preview.data, targetOffset, sourceOffset, sourceOffset + 4);
@@ -131,7 +138,7 @@ function createServer(): McpServer {
       }
       return {
         content: [
-          { type: "text" as const, text: `Preview ${image.width}×${image.height}; reduced to ${width}×${height}.` },
+          { type: "text" as const, text: `Preview ${image.width}×${image.height}; displayed at ${width}×${height} (scale ${scale}).` },
           { type: "image" as const, mimeType: "image/png", data: PNG.sync.write(preview).toString("base64") },
         ],
       };
@@ -139,7 +146,7 @@ function createServer(): McpServer {
   });
 
   server.registerTool("asset_draw", {
-    description: "Apply one atomic, undoable batch of bounded pixel operations to a sprite or animation frame. Inspect the project first and pass the latest revision. The response contains changed bounds and counts, not pixel data.",
+    description: "Apply one atomic, undoable batch of bounded pixel operations: pixel runs, rectangles, ellipses, lines, horizontal mirroring, and color replacement. Put mirrorX after the edits to mirror. Pass the latest revision. The response contains changed bounds and counts, not pixel data.",
     inputSchema: z.object({
       projectId: z.string().uuid(),
       assetId: z.string().uuid(),

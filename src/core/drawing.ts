@@ -3,7 +3,9 @@ import type { DrawPixel } from "./types.js";
 export type DrawOperation =
   | { op: "setPixelRun"; x: number; y: number; colors: string[] }
   | { op: "fillRect"; x: number; y: number; width: number; height: number; color: string }
+  | { op: "ellipse"; x: number; y: number; width: number; height: number; color: string; filled: boolean }
   | { op: "line"; x1: number; y1: number; x2: number; y2: number; color: string }
+  | { op: "mirrorX" }
   | { op: "replaceColor"; from: string; to: string; region?: { x: number; y: number; width: number; height: number } };
 
 const MAX_OPERATIONS = 256;
@@ -79,6 +81,33 @@ export function expandDrawingOperations(
       continue;
     }
 
+    if (operation.op === "ellipse") {
+      validateRect(operation.x, operation.y, operation.width, operation.height, width, height);
+      colorAt(operation.color);
+      if (operation.width * operation.height > MAX_CHANGED_PIXELS) {
+        throw new Error(`A área da elipse não pode ultrapassar ${MAX_CHANGED_PIXELS} pixels.`);
+      }
+      const centerX = operation.x + (operation.width - 1) / 2;
+      const centerY = operation.y + (operation.height - 1) / 2;
+      const radiusX = operation.width / 2;
+      const radiusY = operation.height / 2;
+      const inside = (x: number, y: number) => {
+        const dx = (x - centerX) / radiusX;
+        const dy = (y - centerY) / radiusY;
+        return dx * dx + dy * dy <= 1;
+      };
+
+      for (let y = operation.y; y < operation.y + operation.height; y += 1) {
+        for (let x = operation.x; x < operation.x + operation.width; x += 1) {
+          if (!inside(x, y)) continue;
+          const edge = !inside(x - 1, y) || !inside(x + 1, y)
+            || !inside(x, y - 1) || !inside(x, y + 1);
+          if (operation.filled || edge) add(x, y, operation.color);
+        }
+      }
+      continue;
+    }
+
     if (operation.op === "line") {
       validatePoint(operation.x1, operation.y1, width, height);
       validatePoint(operation.x2, operation.y2, width, height);
@@ -96,6 +125,13 @@ export function expandDrawingOperations(
         const twiceError = 2 * error;
         if (twiceError > -dy) { error -= dy; x += sx; }
         if (twiceError < dx) { error += dx; y += sy; }
+      }
+      continue;
+    }
+
+    if (operation.op === "mirrorX") {
+      for (const pixel of [...pixels.values()]) {
+        add(width - pixel.x - 1, pixel.y, pixel.color);
       }
       continue;
     }
