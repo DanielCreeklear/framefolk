@@ -187,6 +187,7 @@ Keep the MCP surface small and batched. Every mutation includes a `projectId` an
 | Tool | Purpose | Default response |
 | --- | --- | --- |
 | `project.inspect` | Read project dimensions, palette mode, asset names, animation/timeline summaries, warnings, and current revision. | Compact metadata only. |
+| `asset.create` | Add a blank still or animation asset for a separate shot or character. | Asset/frame IDs, dimensions, and new revision. |
 | `asset.preview` | Get a thumbnail or a specific bounded region/frame for visual review. | One preview plus dimensions; no full pixel dump. |
 | `asset.draw` | Apply a batch of pixel operations to one frame/asset. | New revision, changed bounds, operation and pixel counts. |
 | `animation.edit` | Insert, duplicate, delete, reorder, or retime frames. | New revision and concise frame summary. |

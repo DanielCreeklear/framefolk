@@ -1,6 +1,6 @@
 {
   "name": "framefolk",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Create editable pixel art, sprite animations, and short pixel-art videos in a local project.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json"

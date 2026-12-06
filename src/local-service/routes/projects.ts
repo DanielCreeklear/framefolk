@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type http from "node:http";
 import { PNG } from "pngjs";
-import { decodePng, readFrame, summarizeProject } from "../../core/project.js";
+import { createBlankPng, decodePng, readFrame, summarizeProject, validateDimensions } from "../../core/project.js";
 import { defaultAsset, createNewProject, findFrame, getActiveProjectId, listProjects, loadProject, mutateProject, openProject } from "../project-workspace.js";
 import { fail, readJson, sendJson } from "../http.js";
 
@@ -26,6 +26,37 @@ export async function handleProjectRoutes(
       Number(body.height ?? 32),
     );
     sendJson(response, { project: summarizeProject(manifest) }, 201);
+    return true;
+  }
+
+  if (method === "POST" && route === "/api/asset/new") {
+    const body = await readJson(request);
+    const projectId = String(body.projectId ?? "");
+    const kind = body.kind ?? "sprite";
+    if (kind !== "sprite" && kind !== "animation") throw fail("O tipo precisa ser sprite ou animation.");
+    const result = await mutateProject(projectId, Number(body.baseRevision), async (manifest) => {
+      const name = String(body.name ?? "New asset").trim();
+      if (name.length < 1 || name.length > 100) throw fail("O nome do asset precisa ter entre 1 e 100 caracteres.");
+      const width = Number(body.width ?? manifest.canvas.width);
+      const height = Number(body.height ?? manifest.canvas.height);
+      validateDimensions(width, height);
+      const assetId = randomUUID();
+      const frameId = randomUUID();
+      const framePath = `assets/sprites/${assetId}/${frameId}.png`;
+      manifest.assets.push({
+        id: assetId,
+        kind,
+        name,
+        width,
+        height,
+        frames: [{ id: frameId, file: framePath, durationTicks: 120 }],
+      });
+      return {
+        changes: [{ path: framePath, content: createBlankPng(width, height) }],
+        result: { assetId, frameId, name, kind, width, height },
+      };
+    });
+    sendJson(response, result);
     return true;
   }
 

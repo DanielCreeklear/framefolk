@@ -106,6 +106,31 @@ function createServer(): McpServer {
     };
   }, textResult));
 
+  server.registerTool("asset_create", {
+    description: "Create a blank still or animation asset in a project without opening the Studio. Dimensions default to the project canvas. Use separate still assets for distinct video shots.",
+    inputSchema: z.object({
+      projectId: z.string().uuid(),
+      baseRevision: z.number().int().nonnegative(),
+      name: z.string().trim().min(1).max(100),
+      kind: z.enum(["sprite", "animation"]).default("sprite"),
+      width: z.number().int().min(1).max(512).optional(),
+      height: z.number().int().min(1).max(512).optional(),
+    }),
+  }, async ({ projectId, baseRevision, name, kind, width, height }) => safely(async () => {
+    const result = await jsonApi("/api/asset/new", { projectId, baseRevision, name, kind, width, height });
+    const project = result.project as { revision: number };
+    return {
+      projectId,
+      revision: project.revision,
+      assetId: result.assetId,
+      frameId: result.frameId,
+      name: result.name,
+      kind: result.kind,
+      width: result.width,
+      height: result.height,
+    };
+  }, textResult));
+
   server.registerTool("asset_preview", {
     description: "Return a small pixel-perfect preview of one asset frame. Use scale 2-4 only when inspecting pixel clusters; the default is a compact native preview.",
     inputSchema: z.object({
