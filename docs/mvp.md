@@ -10,7 +10,7 @@ Prompt-to-image output is difficult to correct as pixel art. The creator needs c
 
 ## MVP promise
 
-Start from a short description, a PNG sprite, or visual references; create and refine editable pixel art; animate a sprite; assemble those assets into a short pixel-art video or game trailer; export both game-ready assets and a playable video.
+Start from a short description, a PNG sprite, or visual references; create and refine editable pixel art; animate sprites; assemble project assets into short pixel-art videos; export both game-ready assets and playable videos.
 
 ## Proposed user flow
 
@@ -43,7 +43,7 @@ The first version covers individual sprites, short loops, and short pixel-art vi
 
 The first animation and video should use bounded canvas dimensions, shot count, frame rate, and duration, with explicit review. The specific ceilings and initial video container will be chosen after a working slice establishes a responsive baseline on ordinary CPU hardware and supported browsers.
 
-For the first trailer workflow, a scene is a short ordered section that references editable project artwork or sprite animations. The MVP offers a deliberately small set of timeline controls (duration, ordering, and simple cuts or fades), title cards, and an optional single soundtrack with start/end and volume controls. It does not generate footage, provide a multitrack editing suite, or include detailed audio editing.
+For the first video workflow, a scene is a short ordered section that references editable project artwork or sprite animations. The MVP offers a deliberately small set of timeline controls (duration, ordering, and simple cuts or fades), title cards, and an optional single soundtrack with start/end and volume controls. It does not generate footage, provide a multitrack editing suite, or include detailed audio editing. The same workflow can support different short-form uses without making any one genre or purpose the product's focus.
 
 ## Delivery sequence
 
@@ -51,10 +51,10 @@ For the first trailer workflow, a scene is a short ordered section that referenc
 2. **Agent edits:** expose a compact batch-edit and inspect interface over MCP; show a reversible change in the same editor.
 3. **Sprite animation:** add frames, onion-skin preview, playback, and sprite-sheet export.
 4. **Short video timeline:** arrange stills, title cards, and sprite animations as bounded scenes; preview and export a short video.
-5. **Input polish:** make prompt, existing sprite, and references converge on the same project workflow and be reusable across sprite and trailer work.
+5. **Input polish:** make prompt, existing sprite, and references converge on the same project workflow and be reusable across animation and video projects.
 
 This sequence brings the editable source and visual review forward. Both animation and video reuse the same project assets and deterministic rendering path; neither requires a video model.
 
 ## Success signal
 
-A developer who is not a pixel artist can get from an idea, existing sprite, or references to editable art, create a short game animation or trailer, and make a targeted correction without starting over.
+A creator who is not a pixel artist can get from an idea, existing sprite, or references to editable art, create short animations and videos for their own purpose, and make a targeted correction without starting over.

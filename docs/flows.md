@@ -85,13 +85,13 @@ flowchart LR
 
 The first loop is deliberately small. The initial implementation should not require skeletal rigging, video generation, or a motion model.
 
-## Short video or trailer
+## Short pixel-art video
 
 Video is composed from editable project assets. The timeline references scenes and source assets; it does not flatten or replace them. AI can help create or revise the artwork through the same bounded drawing operations used for sprites.
 
 ```mermaid
 flowchart TD
-    Assets[Approved sprites, animations, and backgrounds] --> Story[Describe or outline a short trailer]
+    Assets[Approved sprites, animations, and backgrounds] --> Story[Describe or outline a short video]
     Story --> Scenes[Create a small ordered scene list]
     Scenes --> Compose[Set scene duration, framing, and title cards]
     Compose --> Audio[Optionally add one soundtrack and set trim and volume]

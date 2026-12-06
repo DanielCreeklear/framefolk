@@ -16,7 +16,7 @@ The first version is intended to support:
 - Editing on a fixed pixel grid with a project palette.
 - Reviewing, undoing, and manually refining agent changes.
 - Creating a short looping sprite animation.
-- Assembling a short pixel-art video or game trailer from editable scenes, sprites, and animations.
+- Assembling a short pixel-art video from editable scenes, sprites, and animations.
 - Exporting PNG frames, sprite sheets with metadata, and a video file.
 
 ## Design principles

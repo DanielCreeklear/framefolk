@@ -10,7 +10,7 @@
 - **Hardware:** no GPU requirement for the editor, pixel engine, or export pipeline.
 - **First asset scope:** editable sprites, short sprite loops, and short pixel-art videos assembled from project assets.
 - **Video approach:** render a simple timeline of project-owned stills, title cards, and sprite animations; do not require AI video generation.
-- **Trailer audio:** allow one optional soundtrack with simple trim and volume controls; no multitrack mixing or effects in the MVP.
+- **Video audio:** allow one optional soundtrack with simple trim and volume controls; no multitrack mixing or effects in the MVP.
 
 ## Open questions to resolve before implementation
 
