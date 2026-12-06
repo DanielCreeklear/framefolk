@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type http from "node:http";
 import { PNG } from "pngjs";
-import { createBlankPng, decodePng, readFrame, summarizeProject, validateDimensions } from "../../core/project.js";
+import { createBlankPng, decodePng, summarizeProject, validateDimensions } from "../../core/project.js";
+import { readCompositedFrame } from "../../core/layers.js";
+import { applyPaletteCycles } from "../../core/palette-cycles.js";
 import { defaultAsset, createNewProject, findFrame, getActiveProjectId, listProjects, loadProject, mutateProject, openProject } from "../project-workspace.js";
 import { fail, readJson, sendJson } from "../http.js";
 
@@ -49,7 +51,7 @@ export async function handleProjectRoutes(
         name,
         width,
         height,
-        frames: [{ id: frameId, file: framePath, durationTicks: 120 }],
+        frames: [{ id: frameId, file: framePath, durationTicks: kind === "animation" ? 10 : 120 }],
       });
       return {
         changes: [{ path: framePath, content: createBlankPng(width, height) }],
@@ -114,7 +116,15 @@ export async function handleProjectRoutes(
       : defaultAsset(manifest);
     if (!asset) throw fail("O asset não existe neste projeto.", 404);
     const frame = findFrame(asset, url.searchParams.get("frameId") ?? asset.frames[0].id);
-    const png = await readFrame(directory, frame.file);
+    const png = await readCompositedFrame(directory, asset, frame);
+    const ticks = Math.max(0, Number(url.searchParams.get("tick") ?? 0));
+    if (Number.isFinite(ticks) && asset.paletteCycles?.length) {
+      const image = decodePng(png);
+      applyPaletteCycles(image, asset.paletteCycles, ticks);
+      response.writeHead(200, { "content-type": "image/png", "cache-control": "no-store" });
+      response.end(PNG.sync.write(image));
+      return true;
+    }
     response.writeHead(200, { "content-type": "image/png", "cache-control": "no-store" });
     response.end(png);
     return true;

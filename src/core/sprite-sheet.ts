@@ -41,12 +41,16 @@ export function createSpriteSheetMetadata(manifest: ProjectManifest, asset: Pixe
       },
       durationTicks: frame.durationTicks,
       durationMs: frame.durationTicks * (1000 / manifest.timebase),
+      keyPose: frame.keyPose ?? false,
     }])),
     meta: {
       app: "Framefolk",
       image: `${asset.name}-sheet.png`,
       size: { w: size.width, h: size.height },
       scale: 1,
+      playbackMode: asset.playbackMode ?? "loop",
+      tags: asset.tags ?? [],
+      paletteCycles: asset.paletteCycles ?? [],
     },
   };
 }

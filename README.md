@@ -4,7 +4,7 @@ An open-source, agent-native workspace for making editable pixel art, frame anim
 
 Framefolk is for creators who want pixel art without having to draw every pixel by hand. Start from a description or existing artwork, then create or refine sprites, icons, environments, animations, or short visual sequences on an editable pixel grid with the AI agent you already prefer. No single project type or use case is assumed.
 
-> **Project status:** early development. The local studio supports PNG projects, manual pixel editing, basic sprite animations, a simple scene sequence, browser-based video export, and an MCP server. Reference-image workflows, audio, richer scene controls, and the CLI fallback are not implemented yet. See [implementation status](docs/implementation-status.md).
+> **Project status:** early development. The local studio supports PNG projects, manual pixel editing, frame animation with onion skin, layers, named ranges, color cycles, a simple scene sequence, browser-based video export, and an MCP server. Reference-image workflows, audio, richer scene controls, and the CLI fallback are not implemented yet. See [implementation status](docs/implementation-status.md).
 
 ## Product direction
 

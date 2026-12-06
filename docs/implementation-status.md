@@ -7,6 +7,10 @@ This page separates the product contract from what the current code actually sup
 - Create a local project or import a PNG as a project; import additional PNG assets.
 - Draw and erase individual pixels on a canvas, then undo a saved edit.
 - Add, duplicate, delete, retime, and play animation frames.
+- Use onion skin, mark key poses, and choose loop, once, ping-pong, or reverse ping-pong playback.
+- Tag named frame ranges for distinct motions and preview the selected range.
+- Add, remove, reorder, hide, and adjust opacity for independent drawing layers; existing flattened art is preserved as a base cel when layers are first enabled.
+- Cycle an ordered set of colors over time for effects such as water or lights.
 - Preview up to 24 consecutive animation frames together through MCP; use Studio playback to review timing.
 - Export a frame, sprite sheet, and sprite-sheet metadata.
 - Build an ordered sequence of still or animated assets and export it through a browser `MediaRecorder` when the browser supports a usable format.

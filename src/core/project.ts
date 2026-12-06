@@ -44,7 +44,7 @@ export function createManifest(name: string, width: number, height: number): {
   const asset: PixelAsset = {
     id: assetId,
     kind: "animation",
-    name: "Sprite",
+    name: "Artwork",
     width,
     height,
     frames: [{ id: frameId, file: framePath, durationTicks: 10 }],
@@ -128,10 +128,47 @@ export async function readManifest(projectDirectory: string): Promise<ProjectMan
     if (!Array.isArray(asset.frames) || asset.frames.length === 0) {
       throw new Error(`O asset “${asset.name}” não contém frames.`);
     }
+    if (asset.playbackMode && !["loop", "once", "pingPong", "pingPongReverse"].includes(asset.playbackMode)) {
+      throw new Error(`O asset “${asset.name}” tem um modo de reprodução inválido.`);
+    }
+    const layerIds = new Set<string>();
+    for (const layer of asset.layers ?? []) {
+      if (!layer.id || !layer.name || layerIds.has(layer.id) || typeof layer.visible !== "boolean"
+        || !Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
+        throw new Error(`O asset “${asset.name}” contém uma camada inválida.`);
+      }
+      layerIds.add(layer.id);
+    }
     for (const frame of asset.frames) {
       if (path.isAbsolute(frame.file) || frame.file.split(/[\\/]/).includes("..")) {
         throw new Error("O projeto contém um caminho de asset inválido.");
       }
+      for (const celPath of Object.values(frame.cels ?? {})) {
+        if (path.isAbsolute(celPath) || celPath.split(/[\\/]/).includes("..")) throw new Error("O projeto contém um caminho de cel inválido.");
+      }
+      if (asset.layers?.length && asset.layers.some((layer) => !frame.cels?.[layer.id])) {
+        throw new Error(`O frame em “${asset.name}” não tem cels para todas as camadas.`);
+      }
+      if (frame.keyPose !== undefined && typeof frame.keyPose !== "boolean") throw new Error("O projeto contém um marcador de pose-chave inválido.");
+    }
+    const frameIds = new Set(asset.frames.map((frame) => frame.id));
+    for (const tag of asset.tags ?? []) {
+      if (!frameIds.has(tag.fromFrameId) || !frameIds.has(tag.toFrameId)
+        || !["loop", "once", "pingPong", "pingPongReverse"].includes(tag.playbackMode)
+        || !Number.isInteger(tag.repeatCount) || tag.repeatCount < 0 || tag.repeatCount > 100
+        || asset.frames.findIndex((frame) => frame.id === tag.fromFrameId) > asset.frames.findIndex((frame) => frame.id === tag.toFrameId)) {
+        throw new Error(`O asset “${asset.name}” contém um trecho de animação inválido.`);
+      }
+    }
+    const cycledColors = new Set<string>();
+    for (const cycle of asset.paletteCycles ?? []) {
+      if (!cycle.id || !cycle.name || cycle.colors.length < 2 || cycle.colors.length > 16
+        || new Set(cycle.colors.map((color) => color.toLowerCase())).size !== cycle.colors.length
+        || !["forward", "reverse"].includes(cycle.direction) || !Number.isInteger(cycle.stepTicks) || cycle.stepTicks < 1 || cycle.stepTicks > 1200
+        || cycle.colors.some((color) => !/^#[0-9a-f]{6}$/i.test(color) || cycledColors.has(color.toLowerCase()))) {
+        throw new Error(`O asset “${asset.name}” contém um ciclo de paleta inválido.`);
+      }
+      cycle.colors.forEach((color) => cycledColors.add(color.toLowerCase()));
     }
   }
   return raw;

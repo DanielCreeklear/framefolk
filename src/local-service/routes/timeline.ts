@@ -41,7 +41,7 @@ export async function handleTimelineRoutes(
           x: Math.floor((manifest.canvas.width - asset.width) / 2),
           y: Math.floor((manifest.canvas.height - asset.height) / 2),
           scale: 1,
-          playback: asset.kind === "animation" ? "loop" : "holdLast",
+          playback: asset.kind === "animation" ? asset.playbackMode ?? "loop" : "holdLast",
         }],
         transitionOut: { kind: "cut", durationTicks: 0 },
       };

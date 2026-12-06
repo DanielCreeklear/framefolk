@@ -5,6 +5,7 @@ import { PNG } from "pngjs";
 import { startLocalService } from "./server.js";
 import { createAnimationContactSheet } from "./core/animation-preview.js";
 import type { DrawOperation } from "./core/drawing.js";
+import type { PlaybackMode } from "./core/types.js";
 
 const SERVICE_URL = `http://127.0.0.1:${process.env.FRAMEFOLK_PORT ?? 3147}`;
 
@@ -63,7 +64,7 @@ const drawingOperation = z.discriminatedUnion("op", [
 ]);
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: "framefolk", version: "0.1.3" });
+  const server = new McpServer({ name: "framefolk", version: "0.1.4" });
 
   server.registerTool("project_create", {
     description: "Create and activate a blank local pixel-art project. Canvas edges must be between 1 and 512 pixels. Returns the new project and initial frame IDs.",
@@ -81,7 +82,7 @@ function createServer(): McpServer {
     inputSchema: z.object({}),
   }, async () => safely(async () => {
     const result = await jsonApi("/api/project");
-    const project = result.project as { id: string; name: string; revision: number; canvas: unknown; palette: unknown; assets: unknown[]; timeline?: unknown };
+      const project = result.project as { id: string; name: string; revision: number; canvas: unknown; palette: unknown; assets: unknown[]; timeline?: unknown };
     return {
       projectId: project.id,
       name: project.name,
@@ -89,14 +90,18 @@ function createServer(): McpServer {
       canvas: project.canvas,
       palette: project.palette,
       assets: project.assets.map((asset) => {
-        const item = asset as { id: string; kind: string; name: string; width: number; height: number; frames: Array<{ id: string; durationTicks: number }> };
+        const item = asset as { id: string; kind: string; name: string; width: number; height: number; playbackMode?: string; tags?: unknown[]; layers?: Array<{ id: string; name: string; visible: boolean; opacity: number }>; paletteCycles?: unknown[]; frames: Array<{ id: string; durationTicks: number; keyPose?: boolean }> };
         return {
           id: item.id,
           kind: item.kind,
           name: item.name,
           width: item.width,
           height: item.height,
-          frames: item.frames.map((frame) => ({ id: frame.id, durationTicks: frame.durationTicks })),
+          playbackMode: item.playbackMode ?? "loop",
+          tags: item.tags ?? [],
+          layers: item.layers ?? [],
+          paletteCycles: item.paletteCycles ?? [],
+          frames: item.frames.map((frame) => ({ id: frame.id, durationTicks: frame.durationTicks, keyPose: frame.keyPose ?? false })),
         };
       }),
       timeline: project.timeline ? {
@@ -190,8 +195,10 @@ function createServer(): McpServer {
       if (startIndex >= asset.frames.length) throw new Error("O índice inicial está depois do último frame.");
 
       const frames = asset.frames.slice(startIndex, startIndex + frameCount);
+      let elapsedTicks = asset.frames.slice(0, startIndex).reduce((total, frame) => total + frame.durationTicks, 0);
       const images = await Promise.all(frames.map(async (frame, index) => {
-        const params = new URLSearchParams({ projectId: project.id, assetId, frameId: frame.id });
+        const params = new URLSearchParams({ projectId: project.id, assetId, frameId: frame.id, tick: String(elapsedTicks) });
+        elapsedTicks += frame.durationTicks;
         const response = await requestApi(`/api/frame.png?${params.toString()}`);
         if (!response.ok) throw new Error(`O frame ${startIndex + index + 1} não pôde ser carregado.`);
         return Buffer.from(await response.arrayBuffer());
@@ -208,34 +215,80 @@ function createServer(): McpServer {
   });
 
   server.registerTool("asset_draw", {
-    description: "Apply one atomic, undoable batch of bounded pixel operations: pixel runs, rectangles, ellipses, lines, horizontal mirroring, and color replacement. Put mirrorX after the edits to mirror. Pass the latest revision. The response contains changed bounds and counts, not pixel data.",
+    description: "Apply one atomic, undoable batch of bounded pixel operations to the selected layer or base image: pixel runs, rectangles, ellipses, lines, horizontal mirroring, and color replacement. Put mirrorX after the edits to mirror. Pass the latest revision. The response contains changed bounds and counts, not pixel data.",
     inputSchema: z.object({
       projectId: z.string().uuid(),
       assetId: z.string().uuid(),
       frameId: z.string().uuid(),
       baseRevision: z.number().int().nonnegative(),
+      layerId: z.string().uuid().optional(),
       operations: z.array(drawingOperation).min(1).max(256),
     }),
-  }, async ({ projectId, assetId, frameId, baseRevision, operations }) => safely(async () => {
-    return jsonApi("/api/agent/draw", { projectId, assetId, frameId, baseRevision, operations: operations as DrawOperation[] });
+  }, async ({ projectId, assetId, frameId, baseRevision, layerId, operations }) => safely(async () => {
+    return jsonApi("/api/agent/draw", { projectId, assetId, frameId, baseRevision, layerId, operations: operations as DrawOperation[] });
   }, textResult));
 
   server.registerTool("animation_edit", {
-    description: "Duplicate, delete, reorder, or retime one frame. Each call is one undoable revision; pass the latest revision from project_inspect or the last edit result.",
+    description: "Duplicate, delete, reorder, or retime one frame; mark key poses and choose playback direction. Each call is one undoable revision; pass the latest revision.",
     inputSchema: z.object({
       projectId: z.string().uuid(),
       assetId: z.string().uuid(),
       frameId: z.string().uuid(),
       baseRevision: z.number().int().nonnegative(),
-      operation: z.enum(["duplicateFrame", "deleteFrame", "moveFrame", "setDuration"]),
+      operation: z.enum(["duplicateFrame", "deleteFrame", "moveFrame", "setDuration", "setKeyPose", "setPlayback"]),
       direction: z.union([z.literal(-1), z.literal(1)]).optional(),
       durationTicks: z.number().int().positive().max(1200).optional(),
+      keyPose: z.boolean().optional(),
+      playbackMode: z.enum(["loop", "once", "pingPong", "pingPongReverse"]).optional(),
     }),
-  }, async ({ projectId, assetId, frameId, baseRevision, operation, direction, durationTicks }) => safely(async () => {
+  }, async ({ projectId, assetId, frameId, baseRevision, operation, direction, durationTicks, keyPose, playbackMode }) => safely(async () => {
     const route = operation === "duplicateFrame" ? "/api/frame/add"
       : operation === "deleteFrame" ? "/api/frame/delete"
-        : operation === "moveFrame" ? "/api/frame/move" : "/api/frame/duration";
-    return jsonApi(route, { projectId, assetId, frameId, baseRevision, direction, durationTicks });
+        : operation === "moveFrame" ? "/api/frame/move"
+          : operation === "setDuration" ? "/api/frame/duration"
+            : operation === "setKeyPose" ? "/api/frame/key-pose" : "/api/animation/settings";
+    return jsonApi(route, { projectId, assetId, frameId, baseRevision, direction, durationTicks, keyPose, playbackMode });
+  }, textResult));
+
+  server.registerTool("animation_tag_edit", {
+    description: "Create or remove named frame ranges with their own direction and repeat behavior, such as idle, reveal, or loop sections.",
+    inputSchema: z.object({
+      projectId: z.string().uuid(), assetId: z.string().uuid(), baseRevision: z.number().int().nonnegative(),
+      operation: z.enum(["add", "delete"]), frameId: z.string().uuid().optional(), tagId: z.string().uuid().optional(),
+      name: z.string().trim().min(1).max(40).optional(), fromFrameId: z.string().uuid().optional(), toFrameId: z.string().uuid().optional(),
+      playbackMode: z.enum(["loop", "once", "pingPong", "pingPongReverse"]).optional(), repeatCount: z.number().int().min(0).max(100).optional(),
+    }),
+  }, async ({ projectId, assetId, baseRevision, operation, frameId, tagId, name, fromFrameId, toFrameId, playbackMode, repeatCount }) => safely(async () => {
+    const route = operation === "add" ? "/api/animation/tag/add" : "/api/animation/tag/delete";
+    return jsonApi(route, { projectId, assetId, baseRevision, frameId, tagId, name, fromFrameId, toFrameId, playbackMode: playbackMode as PlaybackMode | undefined, repeatCount });
+  }, textResult));
+
+  server.registerTool("layer_edit", {
+    description: "Add, remove, reorder, hide, rename, or adjust the opacity of editable animation layers.",
+    inputSchema: z.object({
+      projectId: z.string().uuid(), assetId: z.string().uuid(), baseRevision: z.number().int().nonnegative(),
+      operation: z.enum(["add", "delete", "move", "update"]), layerId: z.string().uuid().optional(),
+      name: z.string().max(80).optional(), visible: z.boolean().optional(), opacity: z.number().min(0).max(1).optional(),
+      direction: z.union([z.literal(-1), z.literal(1)]).optional(),
+    }),
+  }, async ({ projectId, assetId, baseRevision, operation, layerId, name, visible, opacity, direction }) => safely(async () => {
+    const route = operation === "add" ? "/api/layer/add"
+      : operation === "delete" ? "/api/layer/delete"
+        : operation === "move" ? "/api/layer/move" : "/api/layer/update";
+    return jsonApi(route, { projectId, assetId, baseRevision, layerId, name, visible, opacity, direction });
+  }, textResult));
+
+  server.registerTool("palette_cycle_edit", {
+    description: "Add or remove a color cycle for animated pixel effects such as water, lights, fire, or shimmer. Add cycles only when the requested art calls for the effect.",
+    inputSchema: z.object({
+      projectId: z.string().uuid(), assetId: z.string().uuid(), frameId: z.string().uuid(), baseRevision: z.number().int().nonnegative(),
+      operation: z.enum(["add", "delete"]), cycleId: z.string().uuid().optional(), name: z.string().max(40).optional(),
+      colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).min(2).max(16).optional(),
+      stepTicks: z.number().int().min(1).max(1200).optional(), direction: z.enum(["forward", "reverse"]).optional(),
+    }),
+  }, async ({ projectId, assetId, frameId, baseRevision, operation, cycleId, name, colors, stepTicks, direction }) => safely(async () => {
+    const route = operation === "add" ? "/api/palette-cycle/add" : "/api/palette-cycle/delete";
+    return jsonApi(route, { projectId, assetId, frameId, baseRevision, operation, cycleId, name, colors, stepTicks, direction });
   }, textResult));
 
   server.registerTool("timeline_edit", {

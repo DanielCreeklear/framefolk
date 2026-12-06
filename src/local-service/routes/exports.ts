@@ -4,12 +4,13 @@ import type http from "node:http";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { createSpriteSheet, createSpriteSheetMetadata } from "../../core/sprite-sheet.js";
-import { decodePng, readFrame, readManifest } from "../../core/project.js";
+import { decodePng, readManifest } from "../../core/project.js";
+import { readCompositedFrame } from "../../core/layers.js";
 import { fail, readJson, sendJson } from "../http.js";
 import { defaultAsset, findFrame, loadProject, projectDirectory } from "../project-workspace.js";
 
 async function readAssetFrames(directory: string, asset: ReturnType<typeof defaultAsset>): Promise<PNG[]> {
-  return Promise.all(asset.frames.map(async (frame) => decodePng(await readFrame(directory, frame.file))));
+  return Promise.all(asset.frames.map(async (frame) => decodePng(await readCompositedFrame(directory, asset, frame))));
 }
 
 function download(response: http.ServerResponse, contentType: string, filename: string, content: Buffer): void {
@@ -29,25 +30,31 @@ export async function handleExportRoutes(
   const route = url.pathname;
 
   if (method === "GET" && route === "/api/export/frame.png") {
-    const { directory, manifest } = await loadProject();
-    const asset = defaultAsset(manifest);
+    const { directory, manifest } = await loadProject(url.searchParams.get("projectId") ?? undefined);
+    const requestedAssetId = url.searchParams.get("assetId");
+    const asset = requestedAssetId ? manifest.assets.find((item) => item.id === requestedAssetId) : defaultAsset(manifest);
+    if (!asset) throw fail("O asset não existe neste projeto.", 404);
     const frame = findFrame(asset, url.searchParams.get("frameId") ?? asset.frames[0].id);
     const index = asset.frames.findIndex((item) => item.id === frame.id) + 1;
-    download(response, "image/png", `${asset.name}-${index}.png`, await readFrame(directory, frame.file));
+    download(response, "image/png", `${asset.name}-${index}.png`, await readCompositedFrame(directory, asset, frame));
     return true;
   }
 
   if (method === "GET" && route === "/api/export/sprite-sheet.png") {
-    const { directory, manifest } = await loadProject();
-    const asset = defaultAsset(manifest);
+    const { directory, manifest } = await loadProject(url.searchParams.get("projectId") ?? undefined);
+    const requestedAssetId = url.searchParams.get("assetId");
+    const asset = requestedAssetId ? manifest.assets.find((item) => item.id === requestedAssetId) : defaultAsset(manifest);
+    if (!asset) throw fail("O asset não existe neste projeto.", 404);
     const sheet = createSpriteSheet(asset, await readAssetFrames(directory, asset));
     download(response, "image/png", `${asset.name}-sheet.png`, PNG.sync.write(sheet));
     return true;
   }
 
   if (method === "GET" && route === "/api/export/sprite-sheet.json") {
-    const { manifest } = await loadProject();
-    const asset = defaultAsset(manifest);
+    const { manifest } = await loadProject(url.searchParams.get("projectId") ?? undefined);
+    const requestedAssetId = url.searchParams.get("assetId");
+    const asset = requestedAssetId ? manifest.assets.find((item) => item.id === requestedAssetId) : defaultAsset(manifest);
+    if (!asset) throw fail("O asset não existe neste projeto.", 404);
     const metadata = createSpriteSheetMetadata(manifest, asset);
     const json = Buffer.from(JSON.stringify(metadata, null, 2), "utf8");
     download(response, "application/json; charset=utf-8", `${asset.name}-sheet.json`, json);
@@ -70,7 +77,7 @@ export async function handleExportRoutes(
       const frame = findFrame(asset, String(body.frameId ?? asset.frames[0].id));
       const index = asset.frames.findIndex((item) => item.id === frame.id) + 1;
       extension = "png";
-      output = await readFrame(directory, frame.file);
+      output = await readCompositedFrame(directory, asset, frame);
       const filename = `${name}-${index}-${randomUUID().slice(0, 8)}.${extension}`;
       const outputPath = path.join(exportDirectory, filename);
       await writeFile(outputPath, output);

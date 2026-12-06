@@ -1,18 +1,24 @@
 import { useEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { AnimationFrame, DrawPixel, ProjectSummary } from "../core/types.js";
+import type { AnimationFrame, DrawPixel, PixelAsset, ProjectSummary } from "../core/types.js";
 
 interface PixelCanvasProps {
   project: ProjectSummary;
+  asset: PixelAsset;
   frame: AnimationFrame;
+  previousFrameId?: string;
+  nextFrameId?: string;
+  onionSkin: boolean;
+  activeLayerId: string;
+  animationTick: number;
   zoom: number;
   color: string;
   eraser: boolean;
-  onStroke: (pixels: DrawPixel[]) => void;
+  onStroke: (pixels: DrawPixel[], layerId: string) => void;
   onError: (issue: unknown) => void;
 }
 
-export function PixelCanvas({ project, frame, zoom, color, eraser, onStroke, onError }: PixelCanvasProps) {
+export function PixelCanvas({ project, asset, frame, previousFrameId, nextFrameId, onionSkin, activeLayerId, animationTick, zoom, color, eraser, onStroke, onError }: PixelCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
@@ -23,47 +29,67 @@ export function PixelCanvas({ project, frame, zoom, color, eraser, onStroke, onE
     if (!canvas) return;
 
     let active = true;
-    let imageUrl = "";
-    const image = new Image();
-    image.onload = () => {
+    const imageUrls: string[] = [];
+    const loadImage = async (frameId: string) => {
+      const query = new URLSearchParams({ projectId: project.id, assetId: project.assets.find((item) => item.frames.some((candidate) => candidate.id === frameId))?.id ?? "", frameId, tick: String(animationTick), revision: String(project.revision) });
+      const response = await fetch(`/api/frame.png?${query.toString()}`);
+      if (!response.ok) throw new Error("Não foi possível carregar o frame.");
+      const imageUrl = URL.createObjectURL(await response.blob());
+      imageUrls.push(imageUrl);
+      const image = new Image();
+      image.src = imageUrl;
+      await image.decode();
+      return image;
+    };
+
+    void Promise.all([
+      loadImage(frame.id),
+      onionSkin && previousFrameId ? loadImage(previousFrameId) : Promise.resolve(null),
+      onionSkin && nextFrameId ? loadImage(nextFrameId) : Promise.resolve(null),
+    ]).then(([image, previous, next]) => {
       if (!active) return;
-      canvas.width = project.canvas.width;
-      canvas.height = project.canvas.height;
+      canvas.width = asset.width;
+      canvas.height = asset.height;
       const context = canvas.getContext("2d");
       if (!context) return;
       context.imageSmoothingEnabled = false;
       context.clearRect(0, 0, canvas.width, canvas.height);
+      const drawGhost = (ghost: HTMLImageElement | null, tint: string) => {
+        if (!ghost) return;
+        const overlay = document.createElement("canvas");
+        overlay.width = canvas.width;
+        overlay.height = canvas.height;
+        const overlayContext = overlay.getContext("2d");
+        if (!overlayContext) return;
+        overlayContext.drawImage(ghost, 0, 0);
+        overlayContext.globalCompositeOperation = "source-in";
+        overlayContext.fillStyle = tint;
+        overlayContext.fillRect(0, 0, overlay.width, overlay.height);
+        context.globalAlpha = 0.35;
+        context.drawImage(overlay, 0, 0);
+        context.globalAlpha = 1;
+      };
+      drawGhost(previous, "#62a8ff");
+      drawGhost(next, "#ff746d");
       context.drawImage(image, 0, 0);
-    };
-
-    fetch(`/api/frame.png?projectId=${encodeURIComponent(project.id)}&frameId=${encodeURIComponent(frame.id)}&revision=${project.revision}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Não foi possível carregar o frame.");
-        return response.blob();
-      })
-      .then((blob) => {
-        if (!active) return;
-        imageUrl = URL.createObjectURL(blob);
-        image.src = imageUrl;
-      })
-      .catch(onError);
+    }).catch(onError);
 
     return () => {
       active = false;
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      imageUrls.forEach((imageUrl) => URL.revokeObjectURL(imageUrl));
     };
-  }, [frame.id, onError, project.canvas.height, project.canvas.width, project.id, project.revision]);
+  }, [animationTick, asset.height, asset.id, asset.width, frame.id, nextFrameId, onionSkin, onError, previousFrameId, project.assets, project.id, project.revision]);
 
   const pixelAt = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     return {
-      x: Math.floor(((event.clientX - bounds.left) / bounds.width) * project.canvas.width),
-      y: Math.floor(((event.clientY - bounds.top) / bounds.height) * project.canvas.height),
+      x: Math.floor(((event.clientX - bounds.left) / bounds.width) * asset.width),
+      y: Math.floor(((event.clientY - bounds.top) / bounds.height) * asset.height),
     };
   };
 
   const paintPoint = (x: number, y: number) => {
-    if (x < 0 || y < 0 || x >= project.canvas.width || y >= project.canvas.height) return;
+    if (x < 0 || y < 0 || x >= asset.width || y >= asset.height) return;
     const drawColor = eraser ? "transparent" : color;
     strokeRef.current.set(`${x},${y}`, { x, y, color: drawColor });
     const context = canvasRef.current?.getContext("2d");
@@ -117,10 +143,10 @@ export function PixelCanvas({ project, frame, zoom, color, eraser, onStroke, onE
     lastPointRef.current = null;
     const pixels = [...strokeRef.current.values()];
     strokeRef.current.clear();
-    if (pixels.length > 0) onStroke(pixels);
+    if (pixels.length > 0) onStroke(pixels, activeLayerId);
   };
 
-  const size = { width: project.canvas.width * zoom, height: project.canvas.height * zoom };
+  const size = { width: asset.width * zoom, height: asset.height * zoom };
   return (
     <div className="canvas-frame" style={size}>
       <canvas

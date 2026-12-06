@@ -151,5 +151,5 @@ export async function initializeWorkspace(): Promise<void> {
   await mkdir(projectsRoot, { recursive: true });
   const projects = await listProjects();
   if (projects.length > 0) activeProjectId = projects[0].id;
-  else await createNewProject("My first sprite", 32, 32);
+  else await createNewProject("My first artwork", 32, 32);
 }

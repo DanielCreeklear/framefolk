@@ -78,7 +78,9 @@ The v1 manifest contains:
 - `format: "framefolk"` and an integer `schemaVersion`.
 - Project ID/name, logical canvas width/height, background color, and optional palette.
 - A list of assets with stable IDs, names, type, dimensions, and project-relative file paths.
-- Sprite animations as ordered PNG frames, each with an integer `durationTicks`.
+- Sprite animations as ordered PNG frames, each with an integer `durationTicks`, optional key-pose marker, playback mode, and named frame-range tags.
+- Optional drawing layers with one PNG cel per frame. The frame PNG remains a flattened compatibility preview; adding layers to an older asset copies its current frame into the initial layer.
+- Optional ordered palette cycles with an explicit tick interval and direction. Cycled colors must be distinct across cycles on one asset.
 - An optional video timeline containing ordered scenes, scene duration, layer references, integer positions/scales, transition settings, and an optional soundtrack reference.
 - Reference images with a small role label such as `character`, `style`, `palette`, or `pose`.
 
@@ -87,7 +89,7 @@ Rules:
 - Framefolk copies imported source assets into the project; it never edits the user's original file in place.
 - Paths in the manifest must be relative, normalized, and remain inside the project directory. Reject path traversal and missing references during validation.
 - Asset IDs remain stable when a file is renamed. User-facing names may change.
-- PNG files are the editable raster source in v1. Each frame matches its asset's dimensions; layers inside an individual frame are out of scope.
+- PNG files are the editable raster source. Each frame and cel matches its asset's dimensions; cels stay independent, and the frame PNG provides a flattened compatibility preview for older project consumers.
 - Keep schema migrations explicit. Unknown newer schema versions are opened read-only with an actionable error; never silently rewrite them.
 - Save the manifest and changed asset files through temporary files and atomic rename where supported. A failed write leaves the previous revision intact.
 
@@ -144,8 +146,9 @@ The timebase is **120 ticks per second**. Scene lengths, frame lengths, and tran
 - Canvas coordinates start at `(0, 0)` in the top-left. A pixel occupies one whole logical canvas unit.
 - A project's palette is optional. When palette enforcement is enabled, non-transparent pixels written by an agent operation must use a listed color; invalid colors reject the entire batch.
 - Imported PNGs preserve source pixels. Import does not silently quantize or resize an image. The user can explicitly request a conversion as a separate edit.
-- Animation frames share a width and height. Playback advances by integer `durationTicks`; loop, play-once, and hold-last behavior are explicit at scene-layer level.
-- Onion-skin and playback are previews only. They do not alter source frames.
+- Animation frames share a width and height. Playback advances by integer `durationTicks`; supported modes are loop, once, ping-pong, and reverse ping-pong. Scene layers also support hold-last.
+- Onion-skin and playback are previews only. They do not alter source frames. Key-pose markers and tags are metadata over frame ranges.
+- Palette cycles remap exact RGB colors during preview and video rendering; they do not rewrite source cels or flattened frame files.
 - Composition uses nearest-neighbor sampling and integer scale. No smoothing, fractional coordinates, or GPU-only filters are allowed in v1.
 - For edits, the manifest `revision` is a non-negative integer incremented exactly once per accepted transaction, including undo. It never decreases or resets when an older document state is restored.
 
@@ -191,12 +194,15 @@ Keep the MCP surface small and batched. Every mutation includes a `projectId` an
 | `asset.preview` | Get a thumbnail or a specific bounded region/frame for visual review. | One preview plus dimensions; no full pixel dump. |
 | `animation.preview` | Get a compact contact sheet of consecutive frames to inspect motion. | One bounded contact sheet plus frame range. |
 | `asset.draw` | Apply a batch of pixel operations to one frame/asset. | New revision, changed bounds, operation and pixel counts. |
-| `animation.edit` | Insert, duplicate, delete, reorder, or retime frames. | New revision and concise frame summary. |
+| `animation.edit` | Insert, duplicate, delete, reorder, or retime frames; mark key poses or set playback mode. | New revision and concise frame summary. |
+| `animation.tag.edit` | Add or remove a named frame range with playback behavior. | Tag ID and updated revision. |
+| `layer.edit` | Add, remove, reorder, hide, rename, or change opacity of cels. | Layer ID, selected layer, and updated revision. |
+| `palette.cycle.edit` | Add or remove an ordered color cycle with a tick interval. | Cycle ID and updated revision. |
 | `timeline.edit` | Add/reorder/remove scenes, change duration/transitions, or place/remove layers. | New revision and changed scene IDs. |
 | `project.undo` | Revert the last accepted transaction. | New revision, restored prior state, and affected assets. |
 | `project.export` | Export a sprite sheet, frame sequence, or video using bounded options. | Output paths, format, frame count, and warnings. |
 
-Pixel operations in `asset.draw` are limited to `setPixelRun`, `fillRect`, `ellipse`, `line`, `mirrorX`, and `replaceColor`. `mirrorX` mirrors the edits already made in the current batch across the canvas's vertical centerline. Flood fill, free-form scripting, arbitrary file writes, and model-generated binary blobs are out of scope. A batch is capped at 256 operations and 65,536 changed pixels. Validate operation bounds, palette rules, asset dimensions, and revision before writing anything.
+Pixel operations in `asset.draw` are limited to `setPixelRun`, `fillRect`, `ellipse`, `line`, `mirrorX`, and `replaceColor`. An optional `layerId` selects an editable cel; omission uses the base layer or flattened source. `mirrorX` mirrors the edits already made in the current batch across the canvas's vertical centerline. Flood fill, free-form scripting, arbitrary file writes, and model-generated binary blobs are out of scope. A batch is capped at 256 operations and 65,536 changed pixels. Validate operation bounds, palette rules, asset dimensions, and revision before writing anything.
 
 Transaction semantics:
 

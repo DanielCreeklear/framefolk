@@ -8,6 +8,8 @@ import { initializeWorkspace } from "./local-service/project-workspace.js";
 import { handleAnimationRoutes } from "./local-service/routes/animation.js";
 import { handleDrawingRoutes } from "./local-service/routes/drawing.js";
 import { handleExportRoutes } from "./local-service/routes/exports.js";
+import { handleLayerRoutes } from "./local-service/routes/layers.js";
+import { handlePaletteCycleRoutes } from "./local-service/routes/palette-cycles.js";
 import { handleProjectRoutes } from "./local-service/routes/projects.js";
 import { handleTimelineRoutes } from "./local-service/routes/timeline.js";
 
@@ -25,6 +27,8 @@ const routeHandlers = [
   handleProjectRoutes,
   handleDrawingRoutes,
   handleAnimationRoutes,
+  handleLayerRoutes,
+  handlePaletteCycleRoutes,
   handleTimelineRoutes,
   handleExportRoutes,
 ];

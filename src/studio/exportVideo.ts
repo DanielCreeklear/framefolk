@@ -1,4 +1,5 @@
 import type { AnimationFrame, PixelAsset, ProjectSummary, VideoScene, VideoTimeline } from "../core/types.js";
+import { frameAtTick } from "../core/animation.js";
 
 interface ExportVideoOptions {
   project: ProjectSummary;
@@ -19,7 +20,7 @@ function animationScene(asset: PixelAsset, frames: AnimationFrame[]): VideoScene
   return {
     id: "animation-preview",
     durationTicks: frames.reduce((total, frame) => total + frame.durationTicks, 0),
-    layers: [{ assetId: asset.id, x: 0, y: 0, scale: 1, playback: "loop" }],
+    layers: [{ assetId: asset.id, x: 0, y: 0, scale: 1, playback: asset.playbackMode ?? "loop" }],
     transitionOut: { kind: "cut", durationTicks: 0 },
   };
 }
@@ -60,7 +61,7 @@ export async function exportProjectVideo({
   const ticksPerVideoFrame = 120 / timeline.fps;
   const stream = canvas.captureStream(timeline.fps);
   const chunks: BlobPart[] = [];
-  const imageCache = new Map<string, HTMLImageElement>();
+  const imageCache = new Map<string, { image: HTMLImageElement; url: string }>();
   const imageUrls: string[] = [];
   let recorder: MediaRecorder;
 
@@ -83,29 +84,32 @@ export async function exportProjectVideo({
     }, { once: true });
   });
 
-  async function imageForLayer(assetId: string, tick: number, playback: "loop" | "once" | "holdLast") {
+  async function imageForLayer(assetId: string, tick: number, playback: "loop" | "once" | "holdLast" | "pingPong" | "pingPongReverse") {
     const layerAsset = project.assets.find((item) => item.id === assetId);
     if (!layerAsset) throw new Error("Uma cena aponta para um asset que não existe.");
-    const assetDuration = layerAsset.frames.reduce((total, frame) => total + frame.durationTicks, 0);
-    const assetTick = playback === "loop" ? tick % assetDuration : Math.min(tick, assetDuration - 1);
-    let elapsedTicks = 0;
-    const selectedFrame = layerAsset.frames.find((frame) => {
-      elapsedTicks += frame.durationTicks;
-      return assetTick < elapsedTicks;
-    }) ?? layerAsset.frames[layerAsset.frames.length - 1];
+    const selectedFrame = frameAtTick(layerAsset.frames, tick, playback === "holdLast" ? "once" : playback);
+    const cyclePhase = (layerAsset.paletteCycles ?? []).map((cycle) => Math.floor(tick / cycle.stepTicks) % cycle.colors.length).join("-");
 
-    const cacheKey = `${assetId}:${selectedFrame.id}`;
+    const cacheKey = `${assetId}:${selectedFrame.id}:${cyclePhase}`;
     const cached = imageCache.get(cacheKey);
-    if (cached) return { image: cached, asset: layerAsset };
+    if (cached) return { image: cached.image, asset: layerAsset };
 
-    const response = await fetch(`/api/frame.png?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(assetId)}&frameId=${encodeURIComponent(selectedFrame.id)}&revision=${project.revision}`);
+    const response = await fetch(`/api/frame.png?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(assetId)}&frameId=${encodeURIComponent(selectedFrame.id)}&tick=${tick}&revision=${project.revision}`);
     if (!response.ok) throw new Error("Não foi possível carregar uma imagem da timeline.");
     const imageUrl = URL.createObjectURL(await response.blob());
-    imageUrls.push(imageUrl);
     const image = new Image();
     image.src = imageUrl;
     await image.decode();
-    imageCache.set(cacheKey, image);
+    imageUrls.push(imageUrl);
+    imageCache.set(cacheKey, { image, url: imageUrl });
+    if (imageCache.size > 128) {
+      const oldest = imageCache.keys().next().value;
+      if (oldest) {
+        const removed = imageCache.get(oldest);
+        if (removed) URL.revokeObjectURL(removed.url);
+        imageCache.delete(oldest);
+      }
+    }
     return { image, asset: layerAsset };
   }
 

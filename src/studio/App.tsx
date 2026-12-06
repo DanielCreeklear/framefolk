@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import type { DrawPixel, ProjectSummary } from "../core/types.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { playbackFrames } from "../core/animation.js";
+import type { AnimationTag, DrawPixel, PaletteCycle, PixelLayer, PlaybackMode, ProjectSummary } from "../core/types.js";
 import { AnimationPanel } from "./AnimationPanel.js";
 import { api, pngFileToBase64 } from "./api.js";
 import { exportProjectVideo } from "./exportVideo.js";
@@ -10,21 +11,49 @@ import type { ProjectListItem } from "./api.js";
 export function App() {
   const [project, setProject] = useState<ProjectSummary | null>(null);
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState("");
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [color, setColor] = useState("#f2e6c8");
   const [eraser, setEraser] = useState(false);
   const [zoom, setZoom] = useState(10);
   const [playing, setPlaying] = useState(false);
-  const [panel, setPanel] = useState<"sprite" | "video">("sprite");
+  const [onionSkin, setOnionSkin] = useState(false);
+  const [activeLayerId, setActiveLayerId] = useState("base");
+  const [activeTagId, setActiveTagId] = useState("");
+  const [animationTick, setAnimationTick] = useState(0);
+  const [playbackPosition, setPlaybackPosition] = useState(0);
+  const [panel, setPanel] = useState<"art" | "video">("art");
   const [sceneAssetId, setSceneAssetId] = useState("");
   const [busy, setBusy] = useState(false);
   const [videoProgress, setVideoProgress] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const asset = project?.assets.find((item) => item.kind === "animation") ?? null;
+  const asset = project?.assets.find((item) => item.id === selectedAssetId)
+    ?? project?.assets.find((item) => item.kind === "animation")
+    ?? project?.assets[0]
+    ?? null;
   const frames = asset?.frames ?? [];
+  const activeTag = asset?.tags?.find((tag) => tag.id === activeTagId);
+  const playbackMode = activeTag?.playbackMode ?? asset?.playbackMode ?? "loop";
+  const playbackRange = useMemo(() => {
+    if (!activeTag) return frames;
+    const start = frames.findIndex((frame) => frame.id === activeTag.fromFrameId);
+    const end = frames.findIndex((frame) => frame.id === activeTag.toFrameId);
+    return start >= 0 && end >= start ? frames.slice(start, end + 1) : frames;
+  }, [activeTag, frames]);
+  const playbackSequence = useMemo(() => playbackFrames(playbackRange, playbackMode), [playbackMode, playbackRange]);
+  const playbackCycles = useRef(0);
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId) ?? frames[0] ?? null;
+  const selectedPlaybackIndex = playbackSequence[playbackPosition]?.id === selectedFrame?.id
+    ? playbackPosition
+    : playbackSequence.findIndex((frame) => frame.id === selectedFrame?.id);
+  const previousFrameId = selectedPlaybackIndex > 0
+    ? playbackSequence[selectedPlaybackIndex - 1].id
+    : playbackMode !== "once" && playbackSequence.length > 1 ? playbackSequence[playbackSequence.length - 1].id : undefined;
+  const nextFrameId = selectedPlaybackIndex >= 0 && selectedPlaybackIndex < playbackSequence.length - 1
+    ? playbackSequence[selectedPlaybackIndex + 1].id
+    : playbackMode !== "once" && playbackSequence.length > 1 ? playbackSequence[0].id : undefined;
   const timeline = project?.timeline ?? { fps: 24 as const, outputScale: 4, scenes: [], soundtrack: null };
   const scenes = timeline.scenes;
 
@@ -51,22 +80,42 @@ export function App() {
   }, [project, sceneAssetId]);
 
   useEffect(() => {
-    if (!playing || frames.length < 2) return;
+    if (project && !project.assets.some((item) => item.id === selectedAssetId)) {
+      setSelectedAssetId(project.assets.find((item) => item.kind === "animation")?.id ?? project.assets[0]?.id ?? "");
+    }
+  }, [project, selectedAssetId]);
+
+  useEffect(() => {
+    if (!playing || (frames.length < 2 && !asset?.paletteCycles?.length)) return;
+    if (!playbackSequence.some((item) => item.id === selectedFrame?.id)) {
+      setPlaybackPosition(0);
+      setSelectedFrameId(playbackSequence[0]?.id ?? selectedFrame?.id ?? "");
+      return;
+    }
     const frame = selectedFrame;
     const timeout = window.setTimeout(() => {
-      const index = frames.findIndex((item) => item.id === frame?.id);
-      setSelectedFrameId(frames[(index + 1) % frames.length].id);
+      const index = playbackPosition;
+      const atEnd = index >= playbackSequence.length - 1;
+      const repeatLimit = activeTag?.repeatCount || (playbackMode === "once" ? 1 : 0);
+      if (atEnd && repeatLimit > 0 && playbackCycles.current + 1 >= repeatLimit) { setPlaying(false); return; }
+      if (atEnd) playbackCycles.current += 1;
+      const nextFrame = playbackSequence[atEnd ? 0 : index + 1];
+      if (nextFrame) {
+        setAnimationTick((tick) => tick + (frame?.durationTicks ?? 10));
+        setPlaybackPosition(atEnd ? 0 : index + 1);
+        setSelectedFrameId(nextFrame.id);
+      }
     }, Math.max(50, ((frame?.durationTicks ?? 10) * 1000) / 120));
     return () => window.clearTimeout(timeout);
-  }, [playing, frames, selectedFrame]);
+  }, [activeTag, asset?.paletteCycles?.length, frames.length, playbackMode, playbackPosition, playbackSequence, playing, selectedFrame]);
 
   const showError = useCallback((issue: unknown) => {
     setError(issue instanceof Error ? issue.message : "Algo deu errado.");
     window.setTimeout(() => setError(""), 5000);
   }, []);
 
-  const saveStroke = async (pixels: DrawPixel[]) => {
-    if (!pixels.length || !project || !selectedFrame) return;
+  const saveStroke = async (pixels: DrawPixel[], layerId: string) => {
+    if (!pixels.length || !project || !selectedFrame || !asset) return;
     setBusy(true);
     setError("");
     try {
@@ -74,7 +123,9 @@ export function App() {
         method: "POST",
         body: JSON.stringify({
           projectId: project.id,
+          assetId: asset.id,
           frameId: selectedFrame.id,
+          ...(layerId !== "base" ? { layerId } : {}),
           baseRevision: project.revision,
           pixels,
         }),
@@ -90,8 +141,59 @@ export function App() {
     }
   };
 
+  const mutateCurrentAsset = useCallback(async (
+    route: string,
+    values: Record<string, unknown>,
+    afterUpdate?: (result: Record<string, unknown>) => void,
+  ) => {
+    if (!project || !asset || !selectedFrame) return;
+    setBusy(true);
+    try {
+      const result = await api<{ project: ProjectSummary } & Record<string, unknown>>(route, {
+        method: "POST",
+        body: JSON.stringify({ projectId: project.id, assetId: asset.id, frameId: selectedFrame.id, baseRevision: project.revision, ...values }),
+      });
+      setProject(result.project);
+      afterUpdate?.(result);
+      return result;
+    } catch (issue) {
+      showError(issue);
+      await refreshProject();
+      return undefined;
+    } finally { setBusy(false); }
+  }, [asset, project, refreshProject, selectedFrame, showError]);
+
+  const addLayer = () => void mutateCurrentAsset("/api/layer/add", { name: `Layer ${(asset?.layers?.length ?? 0) + 1}` }, (result) => setActiveLayerId(String(result.layerId)));
+  const updateLayer = (layerId: string, changes: Partial<PixelLayer>) => void mutateCurrentAsset("/api/layer/update", { layerId, ...changes });
+  const moveLayer = (layerId: string, direction: -1 | 1) => void mutateCurrentAsset("/api/layer/move", { layerId, direction });
+  const deleteLayer = (layerId: string) => void mutateCurrentAsset("/api/layer/delete", { layerId }, (result) => setActiveLayerId(String(result.selectedLayerId)));
+  const setKeyPose = (frameId: string, keyPose: boolean) => void mutateCurrentAsset("/api/frame/key-pose", { frameId, keyPose });
+  const setPlaybackMode = (mode: PlaybackMode) => void mutateCurrentAsset("/api/animation/settings", { playbackMode: mode });
+  const addTag = (tag: Omit<AnimationTag, "id">) => void mutateCurrentAsset("/api/animation/tag/add", { ...tag, frameId: tag.fromFrameId });
+  const deleteTag = (tagId: string) => void mutateCurrentAsset("/api/animation/tag/delete", { tagId });
+  const addColorCycle = (cycle: Omit<PaletteCycle, "id">) => void mutateCurrentAsset("/api/palette-cycle/add", cycle);
+  const deleteColorCycle = (cycleId: string) => void mutateCurrentAsset("/api/palette-cycle/delete", { cycleId });
+
+  useEffect(() => {
+    const validLayer = asset?.layers?.some((layer) => layer.id === activeLayerId);
+    if (!validLayer && asset?.layers?.length) setActiveLayerId(asset.layers[0].id);
+    else if (!asset?.layers?.length) setActiveLayerId("base");
+    if (asset && activeTagId && !asset.tags?.some((tag) => tag.id === activeTagId)) setActiveTagId("");
+  }, [activeLayerId, activeTagId, asset]);
+
+  useEffect(() => {
+    if (!frames.some((frame) => frame.id === selectedFrameId) && playbackSequence[0]) {
+      setPlaybackPosition(0);
+      setSelectedFrameId(playbackSequence[0].id);
+    }
+    else if (playbackPosition >= playbackSequence.length && playbackSequence.length > 0) {
+      setPlaybackPosition(0);
+      setSelectedFrameId(playbackSequence[0].id);
+    }
+  }, [playbackPosition, playbackSequence, selectedFrameId]);
+
   const createProject = async () => {
-    const name = window.prompt("Nome do projeto", "Untitled sprite");
+    const name = window.prompt("Nome do projeto", "Untitled pixel art project");
     if (name === null) return;
     const size = window.prompt("Tamanho do canvas quadrado (8–512)", "32");
     if (size === null) return;
@@ -103,6 +205,7 @@ export function App() {
         body: JSON.stringify({ name, width: dimension, height: dimension }),
       });
       setProject(result.project);
+      setSelectedAssetId(result.project.assets[0].id);
       setSelectedFrameId(result.project.assets[0].frames[0].id);
       await refreshProject();
     } catch (issue) {
@@ -122,6 +225,7 @@ export function App() {
         body: JSON.stringify({ name: file.name, pngBase64: await pngFileToBase64(file) }),
       });
       setProject(result.project);
+      setSelectedAssetId(result.project.assets[0].id);
       setSelectedFrameId(result.project.assets[0].frames[0].id);
       await refreshProject();
       setMessage("PNG importado como um novo projeto");
@@ -141,6 +245,7 @@ export function App() {
         body: JSON.stringify({ projectId: project.id, baseRevision: project.revision, name: file.name, pngBase64: await pngFileToBase64(file) }),
       });
       setProject(result.project);
+      setSelectedAssetId(result.assetId);
       setSceneAssetId(result.assetId);
       setMessage("Arte adicionada ao projeto");
     } catch (issue) { showError(issue); }
@@ -155,6 +260,7 @@ export function App() {
         body: JSON.stringify({ projectId }),
       });
       setProject(result.project);
+      setSelectedAssetId(result.project.assets.find((item) => item.kind === "animation")?.id ?? result.project.assets[0]?.id ?? "");
       setSelectedFrameId(result.project.assets[0]?.frames[0]?.id ?? "");
     } catch (issue) { showError(issue); }
   };
@@ -176,7 +282,7 @@ export function App() {
     try {
       const result = await api<{ project: ProjectSummary; selectedFrameId: string }>("/api/frame/add", {
         method: "POST",
-        body: JSON.stringify({ projectId: project.id, frameId: selectedFrame.id, baseRevision: project.revision }),
+        body: JSON.stringify({ projectId: project.id, assetId: asset?.id, frameId: selectedFrame.id, baseRevision: project.revision }),
       });
       setProject(result.project);
       setSelectedFrameId(result.selectedFrameId);
@@ -190,7 +296,7 @@ export function App() {
     try {
       const result = await api<{ project: ProjectSummary; selectedFrameId: string }>("/api/frame/delete", {
         method: "POST",
-        body: JSON.stringify({ projectId: project.id, frameId: selectedFrame.id, baseRevision: project.revision }),
+        body: JSON.stringify({ projectId: project.id, assetId: asset?.id, frameId: selectedFrame.id, baseRevision: project.revision }),
       });
       setProject(result.project);
       setSelectedFrameId(result.selectedFrameId);
@@ -203,7 +309,7 @@ export function App() {
     try {
       const result = await api<{ project: ProjectSummary }>("/api/frame/duration", {
         method: "POST",
-        body: JSON.stringify({ projectId: project.id, frameId: selectedFrame.id, baseRevision: project.revision, durationTicks }),
+        body: JSON.stringify({ projectId: project.id, assetId: asset?.id, frameId: selectedFrame.id, baseRevision: project.revision, durationTicks }),
       });
       setProject(result.project);
     } catch (issue) { showError(issue); }
@@ -281,8 +387,34 @@ export function App() {
     }
   };
   const exportCurrentFrame = () => {
-    if (!selectedFrame) return;
-    window.location.href = `/api/export/frame.png?frameId=${encodeURIComponent(selectedFrame.id)}`;
+    if (!selectedFrame || !asset || !project) return;
+    window.location.href = `/api/export/frame.png?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(asset.id)}&frameId=${encodeURIComponent(selectedFrame.id)}`;
+  };
+
+  const selectTag = (tagId: string) => {
+    setActiveTagId(tagId);
+    playbackCycles.current = 0;
+    setPlaybackPosition(0);
+    setAnimationTick(0);
+    const tag = asset?.tags?.find((item) => item.id === tagId);
+    if (tag) setSelectedFrameId(tag.fromFrameId);
+  };
+
+  const selectFrame = (frameId: string) => {
+    setSelectedFrameId(frameId);
+    const index = playbackSequence.findIndex((frame) => frame.id === frameId);
+    setPlaybackPosition(index >= 0 ? index : 0);
+  };
+
+  const selectAsset = (assetId: string) => {
+    const nextAsset = project?.assets.find((item) => item.id === assetId);
+    if (!nextAsset) return;
+    setSelectedAssetId(assetId);
+    setSelectedFrameId(nextAsset.frames[0]?.id ?? "");
+    setPlaybackPosition(0);
+    setActiveTagId("");
+    setAnimationTick(0);
+    setPlaying(false);
   };
 
   if (!project || !asset || !selectedFrame) {
@@ -325,7 +457,7 @@ export function App() {
 
         <section className="canvas-workspace">
           <div className="canvas-toolbar">
-            <div className="asset-title"><span className="asset-icon">▧</span><div><strong>{asset.name}</strong><span>{asset.width} × {asset.height} px</span></div></div>
+            <div className="asset-title"><span className="asset-icon">▧</span><div><select aria-label="Asset selecionado" value={asset.id} onChange={(event) => selectAsset(event.target.value)}>{project.assets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><span>{asset.width} × {asset.height} px</span></div></div>
             <div className="canvas-controls">
               <button className="icon-control" onClick={undo} disabled={busy} aria-label="Desfazer última alteração" title="Desfazer">↶</button>
               <span className="toolbar-divider" />
@@ -340,7 +472,13 @@ export function App() {
             <div className="canvas-mat">
               <PixelCanvas
                 project={project}
+                asset={asset}
                 frame={selectedFrame}
+                previousFrameId={previousFrameId}
+                nextFrameId={nextFrameId}
+                onionSkin={onionSkin}
+                activeLayerId={activeLayerId}
+                animationTick={animationTick}
                 zoom={zoom}
                 color={color}
                 eraser={eraser}
@@ -355,10 +493,10 @@ export function App() {
 
         <aside className="inspector">
           <div className="panel-tabs">
-            <button className={panel === "sprite" ? "active" : ""} onClick={() => setPanel("sprite")}>Sprite</button>
+          <button className={panel === "art" ? "active" : ""} onClick={() => setPanel("art")}>Arte</button>
             <button className={panel === "video" ? "active" : ""} onClick={() => setPanel("video")}>Vídeo</button>
           </div>
-          {panel === "sprite" ? (
+          {panel === "art" ? (
             <AnimationPanel
               project={project}
               asset={asset}
@@ -366,11 +504,37 @@ export function App() {
               selectedFrame={selectedFrame}
               playing={playing}
               busy={busy}
-              onTogglePlayback={() => setPlaying((value) => !value)}
+              onionSkin={onionSkin}
+              activeLayerId={activeLayerId}
+              activeTagId={activeTagId}
+              onTogglePlayback={() => {
+                if (!playing) {
+                  playbackCycles.current = 0;
+                  setAnimationTick(0);
+                  if (playbackMode === "once" && playbackPosition >= playbackSequence.length - 1) {
+                    setPlaybackPosition(0);
+                    setSelectedFrameId(playbackSequence[0]?.id ?? selectedFrame.id);
+                  }
+                }
+                setPlaying((value) => !value);
+              }}
+              onToggleOnionSkin={() => setOnionSkin((value) => !value)}
               onAddFrame={addFrame}
               onDeleteFrame={deleteFrame}
-              onSelectFrame={setSelectedFrameId}
+              onSelectFrame={selectFrame}
               onSetDuration={setDuration}
+              onSetKeyPose={setKeyPose}
+              onSetPlaybackMode={setPlaybackMode}
+              onSelectLayer={setActiveLayerId}
+              onAddLayer={addLayer}
+              onUpdateLayer={updateLayer}
+              onMoveLayer={moveLayer}
+              onDeleteLayer={deleteLayer}
+              onSelectTag={selectTag}
+              onAddTag={addTag}
+              onDeleteTag={deleteTag}
+              onAddColorCycle={addColorCycle}
+              onDeleteColorCycle={deleteColorCycle}
             />
           ) : (
             <VideoPanel
