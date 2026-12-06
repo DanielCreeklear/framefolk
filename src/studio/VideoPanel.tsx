@@ -34,7 +34,7 @@ export function VideoPanel({
   return (
     <>
       <div className="panel-heading">
-        <span className="eyebrow">SEQUÊNCIA DE CENAS</span>
+        <span className="eyebrow">Sequência de cenas</span>
         <span className="frame-count">{scenes.length} / 20</span>
       </div>
       <p className="panel-description">Monte um vídeo curto com sprites e animações do projeto. Cada cena pode mostrar um asset.</p>
@@ -94,7 +94,6 @@ export function VideoPanel({
       </div>
       <button className="video-export-primary" onClick={onExport} disabled={busy}>
         <span>{progress || "Exportar vídeo"}</span>
-        <span>↗</span>
       </button>
       <div className="inspector-note">
         <span className="note-icon">i</span>

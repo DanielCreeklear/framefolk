@@ -25,7 +25,7 @@ export function App() {
   const [activeTagId, setActiveTagId] = useState("");
   const [animationTick, setAnimationTick] = useState(0);
   const [playbackPosition, setPlaybackPosition] = useState(0);
-  const [panel, setPanel] = useState<"art" | "video">("art");
+  const [panel, setPanel] = useState<"art" | "animation" | "video">("art");
   const [sceneAssetId, setSceneAssetId] = useState("");
   const [busy, setBusy] = useState(false);
   const [videoProgress, setVideoProgress] = useState("");
@@ -115,6 +115,10 @@ export function App() {
       setSelectedAssetId(project.assets.find((item) => item.kind === "animation")?.id ?? project.assets[0]?.id ?? "");
     }
   }, [project, selectedAssetId]);
+
+  useEffect(() => {
+    setPanel(asset && (asset.kind === "animation" || asset.frames.length > 1) ? "animation" : "art");
+  }, [asset?.id]);
 
   useEffect(() => {
     if (!playing || (frames.length < 2 && !asset?.paletteCycles?.length)) return;
@@ -458,8 +462,8 @@ export function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="Framefolk início"><span className="brand-mark">F</span><span>framefolk</span></a>
         <div className="project-heading">
-          <span className="eyebrow">PROJETO LOCAL</span>
-          <select value={project.id} onChange={(event) => changeProject(event.target.value)} aria-label="Projeto aberto">
+          <span className="eyebrow">Projeto</span>
+          <select value={project.id} onChange={(event) => changeProject(event.target.value)} aria-label="Projeto aberto" title={project.name}>
             {projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </div>
@@ -525,12 +529,14 @@ export function App() {
         </section>
 
         <aside className="inspector">
-          <div className="panel-tabs">
-          <button className={panel === "art" ? "active" : ""} onClick={() => setPanel("art")}>Arte</button>
-            <button className={panel === "video" ? "active" : ""} onClick={() => setPanel("video")}>Vídeo</button>
+          <div className="panel-tabs" role="tablist" aria-label="Modo de trabalho">
+            <button role="tab" aria-selected={panel === "art"} className={panel === "art" ? "active" : ""} onClick={() => setPanel("art")}>Arte</button>
+            <button role="tab" aria-selected={panel === "animation"} className={panel === "animation" ? "active" : ""} onClick={() => setPanel("animation")}>Animação</button>
+            <button role="tab" aria-selected={panel === "video"} className={panel === "video" ? "active" : ""} onClick={() => setPanel("video")}>Vídeo</button>
           </div>
-          {panel === "art" ? (
+          {panel !== "video" ? (
             <AnimationPanel
+              section={panel}
               project={project}
               asset={asset}
               frames={frames}

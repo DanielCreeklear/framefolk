@@ -4,6 +4,7 @@ import { LayerPanel } from "./LayerPanel.js";
 import { PaletteCyclePanel } from "./PaletteCyclePanel.js";
 
 interface AnimationPanelProps {
+  section: "art" | "animation";
   project: ProjectSummary;
   asset: PixelAsset;
   frames: AnimationFrame[];
@@ -34,6 +35,7 @@ interface AnimationPanelProps {
 }
 
 export function AnimationPanel({
+  section,
   project,
   asset,
   frames,
@@ -64,11 +66,28 @@ export function AnimationPanel({
 }: AnimationPanelProps) {
   const selectedIndex = frames.findIndex((frame) => frame.id === selectedFrame.id);
 
+  if (section === "art") {
+    return (
+      <>
+        <div className="panel-heading">
+          <h2>Camadas</h2>
+          <span className="frame-count">{asset.width} × {asset.height}</span>
+        </div>
+        <p className="panel-description">Organize o desenho em partes que você pode editar separadamente.</p>
+        <LayerPanel asset={asset} activeLayerId={activeLayerId} busy={busy} onSelect={onSelectLayer} onAdd={onAddLayer} onUpdate={onUpdateLayer} onMove={onMoveLayer} onDelete={onDeleteLayer} />
+        <div className="inspector-note">
+          <span className="note-icon">i</span>
+          <p>Desenhe diretamente no quadro. Cada camada continua editável em todos os frames.</p>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="panel-heading">
-        <span className="eyebrow">{asset.kind === "animation" || frames.length > 1 ? "ANIMAÇÃO" : "ASSET"}</span>
-        <span className="frame-count">{frames.length} frame{frames.length === 1 ? "" : "s"}</span>
+        <h2>{asset.kind === "animation" || frames.length > 1 ? "Animação" : "Animação do asset"}</h2>
+        <span className="frame-count">{frames.length} quadro{frames.length === 1 ? "" : "s"}</span>
       </div>
 
       <div className="playback-row">
@@ -133,11 +152,10 @@ export function AnimationPanel({
 
       <div className="inspector-section export-section">
         <span className="field-label">Exportar animação</span>
-        <a className="export-link" href={`/api/export/sprite-sheet.png?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(asset.id)}`}>Sprite sheet <span>↗</span></a>
-        <a className="export-link" href={`/api/export/sprite-sheet.json?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(asset.id)}`}>Metadados JSON <span>↗</span></a>
+        <a className="export-link" href={`/api/export/sprite-sheet.png?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(asset.id)}`}>Sprite sheet <span>PNG</span></a>
+        <a className="export-link" href={`/api/export/sprite-sheet.json?projectId=${encodeURIComponent(project.id)}&assetId=${encodeURIComponent(asset.id)}`}>Metadados <span>JSON</span></a>
       </div>
 
-      <LayerPanel asset={asset} activeLayerId={activeLayerId} busy={busy} onSelect={onSelectLayer} onAdd={onAddLayer} onUpdate={onUpdateLayer} onMove={onMoveLayer} onDelete={onDeleteLayer} />
       <AnimationTagPanel asset={asset} frames={frames} activeTagId={activeTagId} busy={busy} onSelect={onSelectTag} onAdd={onAddTag} onDelete={onDeleteTag} />
       <PaletteCyclePanel asset={asset} busy={busy} onAdd={onAddColorCycle} onDelete={onDeleteColorCycle} />
 
