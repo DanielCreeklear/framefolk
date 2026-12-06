@@ -60,7 +60,18 @@ const drawingOperation = z.discriminatedUnion("op", [
 ]);
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: "framefolk", version: "0.1.0" });
+  const server = new McpServer({ name: "framefolk", version: "0.1.1" });
+
+  server.registerTool("project_create", {
+    description: "Create and activate a blank local pixel-art project. Canvas edges must be between 1 and 512 pixels. Returns the new project and initial frame IDs.",
+    inputSchema: z.object({
+      name: z.string().trim().min(1).max(100).default("Untitled sprite"),
+      width: z.number().int().min(1).max(512).default(32),
+      height: z.number().int().min(1).max(512).default(32),
+    }),
+  }, async ({ name, width, height }) => safely(async () => {
+    return jsonApi("/api/project/new", { name, width, height });
+  }, textResult));
 
   server.registerTool("project_inspect", {
     description: "Read the active Framefolk project's dimensions, palette, assets, animation frames, video scenes, and revision. Returns metadata only; it never includes full pixel data.",

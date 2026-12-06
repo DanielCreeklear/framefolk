@@ -10,6 +10,7 @@ This page separates the product contract from what the current code actually sup
 - Export a frame, sprite sheet, and sprite-sheet metadata.
 - Build an ordered sequence of still or animated assets and export it through a browser `MediaRecorder` when the browser supports a usable format.
 - Use MCP to inspect project metadata and previews, draw bounded pixel batches, edit animation frames and scene order, undo, and export PNG assets.
+- Create and activate a blank project through MCP without opening the Studio UI.
 - Install the Framefolk local plugin in ChatGPT Desktop's local plugin catalog with `npm run setup:chatgpt` after building the repository.
 - Store editable project files locally as a JSON manifest and PNG files.
 

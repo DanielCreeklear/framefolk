@@ -93,7 +93,7 @@ The agent and studio must use the same `FRAMEFOLK_WORKSPACE` value to see the sa
 
 ## Check that it works
 
-Ask the agent to call `project_inspect`. It should return project metadata. `asset_preview` can show a small preview; `asset_draw`, `animation_edit`, `timeline_edit`, `project_undo`, and `project_export` can make bounded project changes or exports.
+Ask the agent to call `project_inspect`. It should return project metadata. `project_create` creates a new project without opening the Studio UI. `asset_preview` can show a small preview; `asset_draw`, `animation_edit`, `timeline_edit`, `project_undo`, and `project_export` can make bounded project changes or exports.
 
 If the agent does not list Framefolk's tools, check that the build succeeded, the configured path is absolute, the host was reloaded, and the studio and MCP process share the same workspace. The host's MCP status command is listed in its section above.
 
