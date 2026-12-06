@@ -7,6 +7,7 @@ This page separates the product contract from what the current code actually sup
 - Create a local project or import a PNG as a project; import additional PNG assets.
 - Draw and erase individual pixels on a canvas, then undo a saved edit.
 - Add, duplicate, delete, retime, and play animation frames.
+- Preview up to 24 consecutive animation frames together through MCP; use Studio playback to review timing.
 - Export a frame, sprite sheet, and sprite-sheet metadata.
 - Build an ordered sequence of still or animated assets and export it through a browser `MediaRecorder` when the browser supports a usable format.
 - Use MCP to inspect project metadata and previews, draw bounded pixel batches, edit animation frames and scene order, undo, and export PNG assets.

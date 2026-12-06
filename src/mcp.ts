@@ -3,6 +3,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import { PNG } from "pngjs";
 import { startLocalService } from "./server.js";
+import { createAnimationContactSheet } from "./core/animation-preview.js";
 import type { DrawOperation } from "./core/drawing.js";
 
 const SERVICE_URL = `http://127.0.0.1:${process.env.FRAMEFOLK_PORT ?? 3147}`;
@@ -62,7 +63,7 @@ const drawingOperation = z.discriminatedUnion("op", [
 ]);
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: "framefolk", version: "0.1.2" });
+  const server = new McpServer({ name: "framefolk", version: "0.1.3" });
 
   server.registerTool("project_create", {
     description: "Create and activate a blank local pixel-art project. Canvas edges must be between 1 and 512 pixels. Returns the new project and initial frame IDs.",
@@ -165,6 +166,42 @@ function createServer(): McpServer {
         content: [
           { type: "text" as const, text: `Preview ${image.width}×${image.height}; displayed at ${width}×${height} (scale ${scale}).` },
           { type: "image" as const, mimeType: "image/png", data: PNG.sync.write(preview).toString("base64") },
+        ],
+      };
+    } catch (error) { return errorResult(error); }
+  });
+
+  server.registerTool("animation_preview", {
+    description: "Return a compact contact sheet of consecutive animation frames to review actual frame-to-frame motion. Use only for animation assets; use asset_preview for still artwork.",
+    inputSchema: z.object({
+      assetId: z.string().uuid(),
+      startIndex: z.number().int().min(0).default(0),
+      frameCount: z.number().int().min(1).max(24).default(24),
+    }),
+  }, async ({ assetId, startIndex, frameCount }) => {
+    try {
+      const result = await jsonApi("/api/project");
+      const project = result.project as { id: string; assets: Array<{ id: string; kind: string; frames: Array<{ id: string; durationTicks: number }> }> };
+      const asset = project.assets.find((item) => item.id === assetId);
+      if (!asset) throw new Error("O asset não existe no projeto ativo.");
+      if (asset.kind !== "animation" || asset.frames.length < 2) {
+        throw new Error("Este asset ainda não tem frames suficientes para revisar movimento.");
+      }
+      if (startIndex >= asset.frames.length) throw new Error("O índice inicial está depois do último frame.");
+
+      const frames = asset.frames.slice(startIndex, startIndex + frameCount);
+      const images = await Promise.all(frames.map(async (frame, index) => {
+        const params = new URLSearchParams({ projectId: project.id, assetId, frameId: frame.id });
+        const response = await requestApi(`/api/frame.png?${params.toString()}`);
+        if (!response.ok) throw new Error(`O frame ${startIndex + index + 1} não pôde ser carregado.`);
+        return Buffer.from(await response.arrayBuffer());
+      }));
+      const contactSheet = createAnimationContactSheet(images);
+      const endIndex = startIndex + frames.length;
+      return {
+        content: [
+          { type: "text" as const, text: `Frames ${startIndex + 1}-${endIndex} de ${asset.frames.length}, na ordem de reprodução. Revise a mudança de pose entre quadros; use a reprodução do Studio para avaliar o ritmo.` },
+          { type: "image" as const, mimeType: "image/png", data: contactSheet.toString("base64") },
         ],
       };
     } catch (error) { return errorResult(error); }
