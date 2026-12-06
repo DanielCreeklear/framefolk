@@ -14,7 +14,7 @@ These notes are for contributors and coding agents once implementation begins.
 
 ## Project scope
 
-- Preserve the first-version limits in `docs/mvp.md`.
+- Preserve the first-version limits in `docs/mvp.md`, including its bounded sprite-animation and short-video scope.
 - Do not add model-provider integrations or image-generation requirements to the core.
 - Do not add abstractions for hypothetical engines, editors, or transports.
 - Update the product and architecture notes when a decision changes.

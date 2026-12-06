@@ -1,6 +1,6 @@
 # Framefolk
 
-An open-source, agent-native workspace for making editable pixel art and sprite animations.
+An open-source, agent-native workspace for making editable pixel art, sprite animations, and short pixel-art videos.
 
 Framefolk is for game developers who know what they want to see, but do not necessarily know how to draw it. Start with a description, an existing sprite, or visual references. Work on a real pixel grid, keep every change editable, and use the AI agent you already prefer.
 
@@ -16,7 +16,8 @@ The first version is intended to support:
 - Editing on a fixed pixel grid with a project palette.
 - Reviewing, undoing, and manually refining agent changes.
 - Creating a short looping sprite animation.
-- Exporting PNG frames and a sprite sheet with metadata.
+- Assembling a short pixel-art video or game trailer from editable scenes, sprites, and animations.
+- Exporting PNG frames, sprite sheets with metadata, and a video file.
 
 ## Design principles
 
@@ -30,11 +31,11 @@ The first version is intended to support:
 
 MCP is the primary integration for local coding-agent hosts. A small CLI is the fallback for agents that can run commands but do not support MCP. The visual editor and the agent operate on the same project.
 
-Framefolk will not require an image-generation model or a GPU. The selected AI agent may use a cloud or local model according to the user's own setup.
+Framefolk will not require an image-generation or video-generation model, or a GPU. The selected AI agent may use a cloud or local model according to the user's own setup. Video is assembled and rendered from project assets; it is not generated as a flattened AI video.
 
 ## Not in the first version
 
-Full video authoring, 3D animation, skeletal rigging, tile-map editing, game-engine plugins, model training, and native Aseprite file compatibility are outside the first MVP.
+Long-form or general-purpose video editing, AI video generation, 3D animation, skeletal rigging, tile-map editing, game-engine plugins, model training, and native Aseprite file compatibility are outside the first MVP. Video in the MVP is a short, deliberately constrained sequence of pixel-art scenes.
 
 ## Project notes
 

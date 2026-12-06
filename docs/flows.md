@@ -72,7 +72,7 @@ sequenceDiagram
 
 The editor and the host work on the same project. A tool response should contain a short summary and changed bounds by default; exact pixel data is returned only when requested for a specific region.
 
-## Short animation loop
+## Sprite animation loop
 
 ```mermaid
 flowchart LR
@@ -84,6 +84,40 @@ flowchart LR
 ```
 
 The first loop is deliberately small. The initial implementation should not require skeletal rigging, video generation, or a motion model.
+
+## Short video or trailer
+
+Video is composed from editable project assets. The timeline references scenes and source assets; it does not flatten or replace them. AI can help create or revise the artwork through the same bounded drawing operations used for sprites.
+
+```mermaid
+flowchart TD
+    Assets[Approved sprites, animations, and backgrounds] --> Story[Describe or outline a short trailer]
+    Story --> Scenes[Create a small ordered scene list]
+    Scenes --> Compose[Set scene duration, framing, and title cards]
+    Compose --> Audio[Optionally add one soundtrack and set trim and volume]
+    Audio --> Preview[Preview at target size and frame rate]
+    Preview --> Decision{Review}
+    Decision -->|Revise art| Assets
+    Decision -->|Adjust timing or order| Compose
+    Decision -->|Approve| Render[Render deterministic video frames]
+    Render --> Export[Export video with optional soundtrack and PNG sequence]
+```
+
+The MVP timeline is intentionally narrow: short sequences, project-owned artwork, simple cuts or fades, title cards, one optional soundtrack, and a fixed output profile. It is not a general video editor and does not ask an AI video model to invent footage.
+
+## Shared art and video workflow
+
+```mermaid
+flowchart LR
+    Idea[Idea, sprite, or references] --> Project[Editable project assets]
+    Project --> Sprite[Sprite editing]
+    Sprite --> Animation[Frame animation]
+    Project --> Scenes[Short video scenes]
+    Animation --> Scenes
+    Sprite --> Scenes
+    Animation --> GameExport[Sprite sheet and frame export]
+    Scenes --> VideoExport[Video and frame-sequence export]
+```
 
 ## System shape
 
