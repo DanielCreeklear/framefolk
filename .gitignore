@@ -1,7 +1,9 @@
 node_modules/
 dist/
+dist-server/
 build/
 coverage/
+.framefolk/
 *.log
 .DS_Store
 Thumbs.db

@@ -4,7 +4,7 @@ An open-source, agent-native workspace for making editable pixel art, sprite ani
 
 Framefolk is for game developers who know what they want to see, but do not necessarily know how to draw it. Start with a description, an existing sprite, or visual references. Work on a real pixel grid, keep every change editable, and use the AI agent you already prefer.
 
-> **Project status:** early development. Product flows and the first MVP boundary are documented; the editor and pixel-art engine are not implemented yet.
+> **Project status:** early development. The local studio supports PNG projects, manual pixel editing, basic sprite animations, a simple scene sequence, browser-based video export, and an MCP server. Reference-image workflows, audio, richer scene controls, and the CLI fallback are not implemented yet. See [implementation status](docs/implementation-status.md).
 
 ## Product direction
 
@@ -29,7 +29,7 @@ The first version is intended to support:
 
 ## Proposed integration
 
-MCP is the primary integration for local coding-agent hosts. A small CLI is the fallback for agents that can run commands but do not support MCP. The visual editor and the agent operate on the same project.
+MCP is the available integration for local coding-agent hosts. A CLI fallback is planned for agents that can run commands but do not support MCP. The visual editor and the agent operate on the same project when configured with the same workspace directory.
 
 Framefolk will not require an image-generation or video-generation model, or a GPU. The selected AI agent may use a cloud or local model according to the user's own setup. Video is assembled and rendered from project assets; it is not generated as a flattened AI video.
 
@@ -42,6 +42,8 @@ Long-form or general-purpose video editing, AI video generation, 3D animation, s
 - [MVP definition](docs/mvp.md)
 - [Architecture proposal](docs/architecture.md)
 - [Technical specification v1](docs/technical-spec.md)
+- [Implementation status and next gaps](docs/implementation-status.md)
+- [MCP setup for agent hosts](docs/mcp-hosts.md)
 - [User and system flows](docs/flows.md)
 - [Decisions and open questions](docs/decisions.md)
 - [License](LICENSE)
@@ -49,3 +51,14 @@ Long-form or general-purpose video editing, AI video generation, 3D animation, s
 ## License
 
 Framefolk is licensed under the MIT License. See [LICENSE](LICENSE).
+
+## Run the local studio
+
+Requirements: Node.js 22.12 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (normally `http://127.0.0.1:5173`). Projects are stored under `.framefolk/projects` in the current working directory. The local service binds to loopback and does not upload artwork.
