@@ -41,6 +41,7 @@ Long-form or general-purpose video editing, AI video generation, 3D animation, s
 
 - [MVP definition](docs/mvp.md)
 - [Architecture proposal](docs/architecture.md)
+- [Technical specification v1](docs/technical-spec.md)
 - [User and system flows](docs/flows.md)
 - [Decisions and open questions](docs/decisions.md)
 - [License](LICENSE)

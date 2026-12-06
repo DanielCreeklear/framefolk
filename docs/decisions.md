@@ -11,14 +11,14 @@
 - **First asset scope:** editable sprites, short sprite loops, and short pixel-art videos assembled from project assets.
 - **Video approach:** render a simple timeline of project-owned stills, title cards, and sprite animations; do not require AI video generation.
 - **Video audio:** allow one optional soundtrack with simple trim and volume controls; no multitrack mixing or effects in the MVP.
+- **Technical specification:** use a local TypeScript/Node app with a pure CPU renderer, readable folder project, deterministic PNG sequence, and browser-detected `MediaRecorder` video export; see [Technical specification v1](technical-spec.md).
+- **Video export boundary:** defer WebCodecs, FFmpeg, and ffmpeg.wasm until a measured need justifies their extra compatibility, packaging, or runtime complexity.
 
 ## Open questions to resolve before implementation
 
-- The exact project file format and image-data representation, including a minimal scene/timeline schema.
-- The first supported import modes and how references are assigned roles.
-- The canvas, frame, scene-count, frame-rate, and duration limits after measuring the proposed workflow.
-- Whether the first loop is authored frame by frame or uses a narrowly scoped motion helper.
-- The initial browser-compatible video container and export implementation for the single optional soundtrack.
+- The accepted input audio formats and reference image formats based on browser decoding support.
+- Whether the initial canvas, frame, scene-count, frame-rate, and duration guardrails need adjustment after measuring the working slice.
+- Browser coverage and actual `MediaRecorder` output MIME support on reference hardware; use the runtime-detected container described in the technical spec.
 - The install experience for people who do not already have Node.js.
 - Whether the initial public release should include an Aseprite interchange path.
 

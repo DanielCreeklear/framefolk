@@ -24,6 +24,8 @@ Start from a short description, a PNG sprite, or visual references; create and r
 
 The detailed paths, review loop, and host-to-editor data flow are shown in [User and system flows](flows.md).
 
+The implementation contract, data model, initial limits, and export strategy are defined in [Technical specification v1](technical-spec.md).
+
 ## Acceptance criteria for the first usable release
 
 - A project made from any of the three starting points can be saved and reopened without losing its editable canvas data.
@@ -32,7 +34,7 @@ The detailed paths, review loop, and host-to-editor data flow are shown in [User
 - Palette and grid constraints are visible and remain consistent across the short animation.
 - Exported frames have hard pixel edges and correct dimensions; the sheet metadata matches the export.
 - A user can create a short video from project scenes, still artwork, and sprite animations, then preview and export it without a video-generation model.
-- Video rendering preserves integer pixel scaling and the selected frame rate; exporting the same project with the same settings produces the same visual frames.
+- The core produces identical composed RGBA frames for the same project and settings. Encoded video may vary by browser and codec; PNG sequence is the deterministic reference export.
 - A short video can include one optional soundtrack with simple start/end and volume controls; audio mixing and effects are not required.
 - The core workflow works without a GPU, bundled AI provider, or image-generation call.
 - Setup instructions exist for Codex, Claude Code, and OpenCode through the shared integration path.
@@ -41,7 +43,7 @@ The detailed paths, review loop, and host-to-editor data flow are shown in [User
 
 The first version covers individual sprites, short loops, and short pixel-art videos assembled from project assets. It is not a general-purpose video editor, a full pixel-art editor replacement, or a complete game-art pipeline.
 
-The first animation and video should use bounded canvas dimensions, shot count, frame rate, and duration, with explicit review. The specific ceilings and initial video container will be chosen after a working slice establishes a responsive baseline on ordinary CPU hardware and supported browsers.
+The first animation and video use bounded canvas dimensions, scene count, frame rate, and duration, with explicit review. Initial guardrails and the runtime-detected video format are defined in [Technical specification v1](technical-spec.md); verify them with a working slice on ordinary CPU hardware and adjust only if measurement requires it.
 
 For the first video workflow, a scene is a short ordered section that references editable project artwork or sprite animations. The MVP offers a deliberately small set of timeline controls (duration, ordering, and simple cuts or fades), title cards, and an optional single soundtrack with start/end and volume controls. It does not generate footage, provide a multitrack editing suite, or include detailed audio editing. The same workflow can support different short-form uses without making any one genre or purpose the product's focus.
 

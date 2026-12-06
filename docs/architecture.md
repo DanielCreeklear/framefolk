@@ -1,6 +1,8 @@
 # Architecture proposal
 
-**Status:** proposed; validate the workflow before treating this as a fixed design.
+**Status:** MVP implementation direction selected; validate runtime assumptions with the first working slice.
+
+The selected MVP implementation contract is documented in [Technical specification v1](technical-spec.md). If this architecture sketch conflicts with that contract, update both documents and record the decision before implementation.
 
 ## Shape
 
@@ -24,7 +26,7 @@ A small CLI is a fallback entry point for agent hosts that can run commands but 
 - **MCP adapter:** validate tool input, call the core, and return concise results.
 - **CLI:** start the local workspace, inspect a project, and provide a simple fallback for agent calls.
 - **Studio:** show the project, preview edits, support direct pixel editing, and provide a small timeline for arranging short video scenes.
-- **Project format:** a readable manifest plus separate image data and references. Final schema remains open until an import/edit/export spike clarifies the requirements.
+- **Project format:** a readable manifest plus separate image data and references; see the v1 schema in [Technical specification](technical-spec.md) and validate it through an import/edit/export slice.
 
 ## Stack proposal
 
