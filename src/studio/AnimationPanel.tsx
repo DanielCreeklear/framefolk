@@ -1,4 +1,7 @@
+import { useState } from "react";
 import type { AnimationFrame, AnimationTag, PaletteCycle, PixelAsset, PixelLayer, PlaybackMode, ProjectSummary } from "../core/types.js";
+import type { AnimationReview } from "../core/animation-review.js";
+import { createMotionPlan, type MotionAction } from "../core/motion-plan.js";
 import { AnimationTagPanel } from "./AnimationTagPanel.js";
 import { LayerPanel } from "./LayerPanel.js";
 import { PaletteCyclePanel } from "./PaletteCyclePanel.js";
@@ -32,6 +35,8 @@ interface AnimationPanelProps {
   onDeleteTag: (tagId: string) => void;
   onAddColorCycle: (cycle: Omit<PaletteCycle, "id">) => void;
   onDeleteColorCycle: (cycleId: string) => void;
+  review: AnimationReview | null;
+  onReview: () => void;
 }
 
 export function AnimationPanel({
@@ -63,8 +68,13 @@ export function AnimationPanel({
   onDeleteTag,
   onAddColorCycle,
   onDeleteColorCycle,
+  review,
+  onReview,
 }: AnimationPanelProps) {
   const selectedIndex = frames.findIndex((frame) => frame.id === selectedFrame.id);
+  const [motionAction, setMotionAction] = useState<MotionAction>("walk");
+  const [motionDescription, setMotionDescription] = useState("");
+  const [motionPlan, setMotionPlan] = useState<ReturnType<typeof createMotionPlan> | null>(null);
 
   if (section === "art") {
     return (
@@ -103,6 +113,22 @@ export function AnimationPanel({
       </div>
 
       <label className="onion-toggle"><input type="checkbox" checked={onionSkin} onChange={onToggleOnionSkin} /> Mostrar frames vizinhos (onion skin)</label>
+
+      <details className="motion-guide">
+        <summary>Planejar movimento antes de desenhar</summary>
+        <p>Escolha os momentos principais. Depois desenhe poses-chave distintas e os quadros de passagem.</p>
+        <div className="motion-guide-row">
+          <select value={motionAction} onChange={(event) => setMotionAction(event.target.value as MotionAction)} aria-label="Tipo de movimento">
+            <option value="idle">Respiração ou espera</option><option value="walk">Caminhar</option><option value="run">Correr</option><option value="jump">Pular</option><option value="attack">Golpear</option><option value="turn">Virar</option><option value="interact">Interagir</option><option value="custom">Outro movimento</option>
+          </select>
+          {motionAction === "custom" && <input value={motionDescription} onChange={(event) => setMotionDescription(event.target.value)} placeholder="Descreva a ação" aria-label="Descrição do movimento" />}
+          <button className="button button-subtle" onClick={() => setMotionPlan(createMotionPlan(motionAction, motionDescription, (asset.playbackMode ?? "loop") === "loop"))}>Criar guia</button>
+        </div>
+        {motionPlan && <>
+          <ol className="motion-beats">{motionPlan.beats.map((beat, index) => <li key={`${beat.progress}-${beat.purpose}`}><span>{Math.round(beat.progress * 100)}%</span><strong>{beat.pose}</strong><small>{beat.purpose}</small></li>)}</ol>
+          <ul className="motion-notes">{motionPlan.drawingNotes.map((note) => <li key={note}>{note}</li>)}</ul>
+        </>}
+      </details>
 
       <div className="frame-strip">
         {frames.map((frame, index) => (
@@ -158,6 +184,17 @@ export function AnimationPanel({
 
       <AnimationTagPanel asset={asset} frames={frames} activeTagId={activeTagId} busy={busy} onSelect={onSelectTag} onAdd={onAddTag} onDelete={onDeleteTag} />
       <PaletteCyclePanel asset={asset} busy={busy} onAdd={onAddColorCycle} onDelete={onDeleteColorCycle} />
+
+      {asset.kind === "animation" && <section className="inspector-section motion-review">
+        <div className="section-heading"><span className="field-label">Revisão de movimento</span><button className="button button-subtle" disabled={busy} onClick={onReview}>Revisar</button></div>
+        {review && <>
+          <p className="review-summary">{review.distinctFrames} poses visuais em {review.frameCount} quadros · {review.averageChangedPercent}% de mudança média entre quadros.</p>
+          {review.warnings.length > 0
+            ? <ul>{review.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+            : <p className="review-summary">Nenhum alerta automático. Confira reprodução e silhueta antes de aprovar.</p>}
+          {review.loopSeamChangedPercent !== null && <p className="review-summary">Diferença na emenda do loop: {review.loopSeamChangedPercent}%.</p>}
+        </>}
+      </section>}
 
       <div className="inspector-note">
         <span className="note-icon">i</span>

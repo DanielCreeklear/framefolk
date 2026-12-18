@@ -4,6 +4,7 @@ import { PNG } from "pngjs";
 import { createBlankPng, decodePng, summarizeProject, validateDimensions } from "../../core/project.js";
 import { readCompositedFrame } from "../../core/layers.js";
 import { applyPaletteCycles } from "../../core/palette-cycles.js";
+import type { ReferenceRole } from "../../core/types.js";
 import { defaultAsset, createNewProject, findFrame, getActiveProjectId, listProjects, loadProject, mutateProject, openProject } from "../project-workspace.js";
 import { fail, readJson, sendJson } from "../http.js";
 
@@ -77,6 +78,10 @@ export async function handleProjectRoutes(
     if (typeof body.pngBase64 !== "string") throw fail("O PNG não foi recebido.");
     const image = decodePng(Buffer.from(body.pngBase64, "base64"));
     const result = await mutateProject(String(body.projectId ?? ""), Number(body.baseRevision), async (manifest) => {
+      const referenceRole = body.referenceRole;
+      if (referenceRole !== undefined && !["character", "background", "style", "pose", "prop"].includes(String(referenceRole))) {
+        throw fail("Escolha um papel de referência válido.");
+      }
       const assetId = randomUUID();
       const frameId = randomUUID();
       const framePath = `assets/sprites/${assetId}/${frameId}.png`;
@@ -86,9 +91,29 @@ export async function handleProjectRoutes(
         name: String(body.name ?? "Imported art").replace(/\.png$/i, ""),
         width: image.width,
         height: image.height,
+        ...(referenceRole ? { referenceRole: referenceRole as ReferenceRole } : {}),
         frames: [{ id: frameId, file: framePath, durationTicks: 120 }],
       });
       return { changes: [{ path: framePath, content: PNG.sync.write(image) }], result: { assetId } };
+    });
+    sendJson(response, result);
+    return true;
+  }
+
+  if (method === "POST" && route === "/api/asset/reference-role") {
+    const body = await readJson(request);
+    const result = await mutateProject(String(body.projectId ?? ""), Number(body.baseRevision), async (manifest) => {
+      const asset = manifest.assets.find((item) => item.id === body.assetId);
+      if (!asset) throw fail("O asset não existe neste projeto.", 404);
+      const role = body.referenceRole;
+      if (role === null || role === "") delete asset.referenceRole;
+      else if (["character", "background", "style", "pose", "prop"].includes(String(role))) {
+        if (manifest.timeline?.scenes.some((scene) => scene.layers.some((layer) => layer.assetId === asset.id))) {
+          throw fail("Remova esta arte das cenas antes de marcá-la como referência.");
+        }
+        asset.referenceRole = role as ReferenceRole;
+      } else throw fail("Escolha um papel de referência válido.");
+      return { changes: [], result: { assetId: asset.id, referenceRole: asset.referenceRole ?? null } };
     });
     sendJson(response, result);
     return true;

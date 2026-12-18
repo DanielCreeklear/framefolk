@@ -14,6 +14,9 @@ interface ApiResponse {
   changedPixels?: number;
   assetId?: string;
   error?: string;
+  review?: unknown;
+  path?: string;
+  frameCount?: number;
 }
 
 export async function api<T extends ApiResponse>(route: string, options?: RequestInit): Promise<T> {

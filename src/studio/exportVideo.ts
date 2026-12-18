@@ -1,5 +1,6 @@
 import type { AnimationFrame, PixelAsset, ProjectSummary, VideoScene, VideoTimeline } from "../core/types.js";
 import { frameAtTick } from "../core/animation.js";
+import { sceneOpacity } from "../core/scene-transition.js";
 
 interface ExportVideoOptions {
   project: ProjectSummary;
@@ -113,7 +114,11 @@ export async function exportProjectVideo({
     return { image, asset: layerAsset };
   }
 
-  async function drawScene(scene: VideoScene, tick: number): Promise<void> {
+  async function drawScene(scene: VideoScene, tick: number, opacity: number): Promise<void> {
+    drawingContext.globalAlpha = 1;
+    drawingContext.fillStyle = "#000000";
+    drawingContext.fillRect(0, 0, canvas.width, canvas.height);
+    drawingContext.globalAlpha = opacity;
     drawingContext.fillStyle = project.canvas.background;
     drawingContext.fillRect(0, 0, canvas.width, canvas.height);
     drawingContext.imageSmoothingEnabled = false;
@@ -127,20 +132,25 @@ export async function exportProjectVideo({
         layerAsset.height * layer.scale * outputScale,
       );
     }
+    drawingContext.globalAlpha = 1;
   }
 
   try {
-    await drawScene(videoScenes[0], 0);
+    await drawScene(videoScenes[0], 0, 1);
     recorder.start();
     let frameNumber = 0;
 
     for (let sceneIndex = 0; sceneIndex < videoScenes.length; sceneIndex += 1) {
       const scene = videoScenes[sceneIndex];
       const frameCount = Math.max(1, Math.ceil(scene.durationTicks / ticksPerVideoFrame));
+      const fadeInTicks = sceneIndex > 0 && videoScenes[sceneIndex - 1].transitionOut.kind === "fade"
+        ? videoScenes[sceneIndex - 1].transitionOut.durationTicks : 0;
+      const fadeOutTicks = scene.transitionOut.kind === "fade" ? scene.transitionOut.durationTicks : 0;
       for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) {
         frameNumber += 1;
         onProgress(`Cena ${sceneIndex + 1}/${videoScenes.length} · frame ${frameNumber}`);
-        await drawScene(scene, frameIndex * ticksPerVideoFrame);
+        const localTick = frameIndex * ticksPerVideoFrame;
+        await drawScene(scene, localTick, sceneOpacity(localTick, scene.durationTicks, ticksPerVideoFrame, fadeInTicks, fadeOutTicks));
         await new Promise((resolve) => window.setTimeout(resolve, 1000 / timeline.fps));
       }
     }

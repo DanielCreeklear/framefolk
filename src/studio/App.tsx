@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playbackFrames } from "../core/animation.js";
-import type { AnimationTag, DrawPixel, PaletteCycle, PixelLayer, PlaybackMode, ProjectSummary } from "../core/types.js";
+import type { AnimationTag, DrawPixel, PaletteCycle, PixelLayer, PlaybackMode, ProjectSummary, ReferenceRole, SceneLayer } from "../core/types.js";
 import { AnimationPanel } from "./AnimationPanel.js";
 import { api, pngFileToBase64 } from "./api.js";
 import { exportProjectVideo } from "./exportVideo.js";
@@ -29,6 +29,7 @@ export function App() {
   const [sceneAssetId, setSceneAssetId] = useState("");
   const [busy, setBusy] = useState(false);
   const [videoProgress, setVideoProgress] = useState("");
+  const [review, setReview] = useState<{ warnings: string[]; duplicateAdjacentPairs: number[]; distinctFrames: number; frameCount: number; averageChangedPercent: number; loopSeamChangedPercent: number | null } | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -105,8 +106,8 @@ export function App() {
   }, [refreshProject]);
 
   useEffect(() => {
-    if (project && !project.assets.some((item) => item.id === sceneAssetId)) {
-      setSceneAssetId(project.assets[0]?.id ?? "");
+    if (project && !project.assets.some((item) => item.id === sceneAssetId && !item.referenceRole)) {
+      setSceneAssetId(project.assets.find((item) => !item.referenceRole)?.id ?? "");
     }
   }, [project, sceneAssetId]);
 
@@ -119,6 +120,8 @@ export function App() {
   useEffect(() => {
     setPanel(asset && (asset.kind === "animation" || asset.frames.length > 1) ? "animation" : "art");
   }, [asset?.id]);
+
+  useEffect(() => setReview(null), [asset?.id, project?.revision]);
 
   useEffect(() => {
     if (!playing || (frames.length < 2 && !asset?.paletteCycles?.length)) return;
@@ -271,18 +274,18 @@ export function App() {
     }
   };
 
-  const addAsset = async (file?: File) => {
+  const addAsset = async (file?: File, referenceRole?: ReferenceRole) => {
     if (!file || !project) return;
     setBusy(true);
     try {
       const result = await api<{ project: ProjectSummary; assetId: string }>("/api/asset/import", {
         method: "POST",
-        body: JSON.stringify({ projectId: project.id, baseRevision: project.revision, name: file.name, pngBase64: await pngFileToBase64(file) }),
+        body: JSON.stringify({ projectId: project.id, baseRevision: project.revision, name: file.name, pngBase64: await pngFileToBase64(file), referenceRole }),
       });
       setProject(result.project);
       setSelectedAssetId(result.assetId);
-      setSceneAssetId(result.assetId);
-      setMessage("Arte adicionada ao projeto");
+      if (!referenceRole) setSceneAssetId(result.assetId);
+      setMessage(referenceRole ? "Referência adicionada ao projeto" : "Arte adicionada ao projeto");
     } catch (issue) { showError(issue); }
     finally { setBusy(false); }
   };
@@ -363,6 +366,39 @@ export function App() {
     finally { setBusy(false); }
   };
 
+  const updateTimeline = async (route: string, values: Record<string, unknown>) => {
+    if (!project) return;
+    setBusy(true);
+    try {
+      const result = await api<{ project: ProjectSummary }>(route, {
+        method: "POST",
+        body: JSON.stringify({ projectId: project.id, baseRevision: project.revision, ...values }),
+      });
+      setProject(result.project);
+    } catch (issue) { showError(issue); await refreshProject(); }
+    finally { setBusy(false); }
+  };
+
+  const addSceneLayer = (sceneId: string, assetId: string) => void updateTimeline("/api/timeline/scene/layer/add", { sceneId, assetId });
+  const updateSceneLayer = (sceneId: string, layerId: string, changes: Partial<Pick<SceneLayer, "x" | "y" | "scale" | "playback">>) => void updateTimeline("/api/timeline/scene/layer/update", { sceneId, layerId, ...changes });
+  const removeSceneLayer = (sceneId: string, layerId: string) => void updateTimeline("/api/timeline/scene/layer/delete", { sceneId, layerId });
+  const moveSceneLayer = (sceneId: string, layerId: string, direction: -1 | 1) => void updateTimeline("/api/timeline/scene/layer/move", { sceneId, layerId, direction });
+  const setSceneTransition = (sceneId: string, kind: "cut" | "fade", durationTicks: number) => void updateTimeline("/api/timeline/scene/transition", { sceneId, kind, durationTicks });
+  const setReferenceRole = (assetId: string, referenceRole: ReferenceRole | null) => void updateTimeline("/api/asset/reference-role", { assetId, referenceRole });
+
+  const runAnimationReview = async () => {
+    if (!project || !asset) return;
+    setBusy(true);
+    try {
+      const result = await api<{ review: NonNullable<typeof review> }>("/api/animation/review", {
+        method: "POST",
+        body: JSON.stringify({ projectId: project.id, assetId: asset.id }),
+      });
+      setReview(result.review);
+    } catch (issue) { showError(issue); }
+    finally { setBusy(false); }
+  };
+
   const removeScene = async (sceneId: string) => {
     if (!project) return;
     try {
@@ -420,6 +456,20 @@ export function App() {
       setBusy(false);
       setVideoProgress("");
     }
+  };
+
+  const exportSequence = async () => {
+    if (!project) return;
+    setBusy(true);
+    setVideoProgress("Renderizando sequência…");
+    try {
+      const result = await api<{ path: string; frameCount: number }>("/api/export/sequence", {
+        method: "POST",
+        body: JSON.stringify({ projectId: project.id, assetId: asset?.id }),
+      });
+      setMessage(`${result.frameCount} quadros PNG exportados para ${result.path}`);
+    } catch (issue) { showError(issue); }
+    finally { setBusy(false); setVideoProgress(""); }
   };
   const exportCurrentFrame = () => {
     if (!selectedFrame || !asset || !project) return;
@@ -574,22 +624,32 @@ export function App() {
               onDeleteTag={deleteTag}
               onAddColorCycle={addColorCycle}
               onDeleteColorCycle={deleteColorCycle}
+              review={review}
+              onReview={runAnimationReview}
             />
           ) : (
             <VideoPanel
               project={project}
               assetId={sceneAssetId}
               scenes={scenes}
+              timeline={timeline}
               durationSeconds={videoDuration}
               busy={busy || frames.length === 0}
               progress={videoProgress}
               onAssetChange={setSceneAssetId}
               onAddScene={addScene}
               onAddAsset={addAsset}
+              onAddSceneLayer={addSceneLayer}
+              onUpdateSceneLayer={updateSceneLayer}
+              onRemoveSceneLayer={removeSceneLayer}
+              onMoveSceneLayer={moveSceneLayer}
+              onReferenceRoleChange={setReferenceRole}
               onMoveScene={moveScene}
               onRemoveScene={removeScene}
               onSetSceneDuration={setSceneDuration}
+              onSetTransition={setSceneTransition}
               onExport={exportVideo}
+              onExportSequence={exportSequence}
             />
           )}
         </aside>

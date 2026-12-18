@@ -4,6 +4,7 @@ import * as z from "zod/v4";
 import { PNG } from "pngjs";
 import { startLocalService } from "./server.js";
 import { createAnimationContactSheet } from "./core/animation-preview.js";
+import { createMotionPlan, type MotionAction } from "./core/motion-plan.js";
 import type { DrawOperation } from "./core/drawing.js";
 import type { PlaybackMode } from "./core/types.js";
 
@@ -64,7 +65,16 @@ const drawingOperation = z.discriminatedUnion("op", [
 ]);
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: "framefolk", version: "0.1.4" });
+  const server = new McpServer({ name: "framefolk", version: "0.1.14" });
+
+  server.registerTool("animation_plan", {
+    description: "Create a compact pixel-art motion plan before drawing. Use it when actual subject movement is requested; camera moves, cuts, and fades do not count as character animation. Draw key poses first, then original breakdown poses; do not rely on duplicated frames or generic pixel tweening.",
+    inputSchema: z.object({
+      action: z.enum(["idle", "walk", "run", "jump", "attack", "turn", "interact", "custom"]),
+      description: z.string().trim().max(500).default(""),
+      looping: z.boolean().default(false),
+    }),
+  }, async ({ action, description, looping }) => textResult(createMotionPlan(action as MotionAction, description, looping)));
 
   server.registerTool("project_create", {
     description: "Create and activate a blank local pixel-art project. Canvas edges must be between 1 and 512 pixels. Returns the new project and initial frame IDs.",
@@ -90,11 +100,12 @@ function createServer(): McpServer {
       canvas: project.canvas,
       palette: project.palette,
       assets: project.assets.map((asset) => {
-        const item = asset as { id: string; kind: string; name: string; width: number; height: number; playbackMode?: string; tags?: unknown[]; layers?: Array<{ id: string; name: string; visible: boolean; opacity: number }>; paletteCycles?: unknown[]; frames: Array<{ id: string; durationTicks: number; keyPose?: boolean }> };
+        const item = asset as { id: string; kind: string; name: string; width: number; height: number; playbackMode?: string; referenceRole?: string; tags?: unknown[]; layers?: Array<{ id: string; name: string; visible: boolean; opacity: number }>; paletteCycles?: unknown[]; frames: Array<{ id: string; durationTicks: number; keyPose?: boolean }> };
         return {
           id: item.id,
           kind: item.kind,
           name: item.name,
+          referenceRole: item.referenceRole ?? null,
           width: item.width,
           height: item.height,
           playbackMode: item.playbackMode ?? "loop",
@@ -106,8 +117,13 @@ function createServer(): McpServer {
       }),
       timeline: project.timeline ? {
         fps: (project.timeline as { fps: number }).fps,
-        scenes: (project.timeline as { scenes: Array<{ id: string; durationTicks: number; layers: Array<{ assetId: string }> }> }).scenes
-          .map((scene) => ({ id: scene.id, durationTicks: scene.durationTicks, layers: scene.layers.map((layer) => layer.assetId) })),
+        scenes: (project.timeline as { scenes: Array<{ id: string; durationTicks: number; transitionOut: unknown; layers: Array<{ id?: string; name?: string; assetId: string; x: number; y: number; scale: number; playback: string }> }> }).scenes
+          .map((scene) => ({
+            id: scene.id,
+            durationTicks: scene.durationTicks,
+            transitionOut: scene.transitionOut,
+            layers: scene.layers.map((layer) => ({ id: layer.id, name: layer.name, assetId: layer.assetId, x: layer.x, y: layer.y, scale: layer.scale, playback: layer.playback })),
+          })),
       } : null,
     };
   }, textResult));
@@ -176,6 +192,18 @@ function createServer(): McpServer {
     } catch (error) { return errorResult(error); }
   });
 
+  server.registerTool("asset_reference_edit", {
+    description: "Mark an imported or existing project asset as a character, background, style, pose, or prop reference. Reference assets are intentionally rejected when adding a video scene until they are converted back to artwork.",
+    inputSchema: z.object({
+      projectId: z.string().uuid(),
+      assetId: z.string().uuid(),
+      baseRevision: z.number().int().nonnegative(),
+      referenceRole: z.enum(["character", "background", "style", "pose", "prop"]).nullable(),
+    }),
+  }, async ({ projectId, assetId, baseRevision, referenceRole }) => safely(async () => {
+    return jsonApi("/api/asset/reference-role", { projectId, assetId, baseRevision, referenceRole });
+  }, textResult));
+
   server.registerTool("animation_preview", {
     description: "Return a compact contact sheet of consecutive animation frames to review actual frame-to-frame motion. Use only for animation assets; use asset_preview for still artwork.",
     inputSchema: z.object({
@@ -213,6 +241,13 @@ function createServer(): McpServer {
       };
     } catch (error) { return errorResult(error); }
   });
+
+  server.registerTool("animation_review", {
+    description: "Run a local, token-free motion check for duplicate frames, large frame jumps, and loop-seam changes. Treat findings as review hints, not an aesthetic score; always inspect the contact sheet and playback.",
+    inputSchema: z.object({ projectId: z.string().uuid(), assetId: z.string().uuid() }),
+  }, async ({ projectId, assetId }) => safely(async () => {
+    return jsonApi("/api/animation/review", { projectId, assetId });
+  }, textResult));
 
   server.registerTool("asset_draw", {
     description: "Apply one atomic, undoable batch of bounded pixel operations to the selected layer or base image: pixel runs, rectangles, ellipses, lines, horizontal mirroring, and color replacement. Put mirrorX after the edits to mirror. Pass the latest revision. The response contains changed bounds and counts, not pixel data.",
@@ -292,21 +327,32 @@ function createServer(): McpServer {
   }, textResult));
 
   server.registerTool("timeline_edit", {
-    description: "Add, remove, reorder, or retime a scene in the simple pixel-art video timeline. A new scene references an existing still or animation asset.",
+    description: "Add, remove, reorder, or retime scenes; add and position up to eight independent artwork layers per scene; and set a cut or fade. Keep backgrounds, characters, and props as separate project assets when continuity matters. Reference assets cannot be placed in a scene until converted back to artwork.",
     inputSchema: z.object({
       projectId: z.string().uuid(),
       baseRevision: z.number().int().nonnegative(),
-      operation: z.enum(["addScene", "deleteScene", "moveScene", "setDuration"]),
+      operation: z.enum(["addScene", "deleteScene", "moveScene", "setDuration", "addLayer", "updateLayer", "deleteLayer", "moveLayer", "setTransition"]),
       sceneId: z.string().uuid().optional(),
+      layerId: z.string().optional(),
       assetId: z.string().uuid().optional(),
       direction: z.union([z.literal(-1), z.literal(1)]).optional(),
-      durationTicks: z.number().int().positive().max(3600).optional(),
+      durationTicks: z.number().int().min(0).max(3600).optional(),
+      x: z.number().int().min(-4096).max(4096).optional(),
+      y: z.number().int().min(-4096).max(4096).optional(),
+      scale: z.number().int().min(1).max(8).optional(),
+      playback: z.enum(["loop", "once", "holdLast", "pingPong", "pingPongReverse"]).optional(),
+      transition: z.enum(["cut", "fade"]).optional(),
     }),
-  }, async ({ projectId, baseRevision, operation, sceneId, assetId, direction, durationTicks }) => safely(async () => {
+  }, async ({ projectId, baseRevision, operation, sceneId, layerId, assetId, direction, durationTicks, x, y, scale, playback, transition }) => safely(async () => {
     const route = operation === "addScene" ? "/api/timeline/scene/add"
       : operation === "deleteScene" ? "/api/timeline/scene/delete"
-        : operation === "moveScene" ? "/api/timeline/scene/move" : "/api/timeline/scene/duration";
-    return jsonApi(route, { projectId, baseRevision, sceneId, assetId, direction, durationTicks });
+        : operation === "moveScene" ? "/api/timeline/scene/move"
+          : operation === "setDuration" ? "/api/timeline/scene/duration"
+            : operation === "addLayer" ? "/api/timeline/scene/layer/add"
+              : operation === "updateLayer" ? "/api/timeline/scene/layer/update"
+                : operation === "deleteLayer" ? "/api/timeline/scene/layer/delete"
+                  : operation === "moveLayer" ? "/api/timeline/scene/layer/move" : "/api/timeline/scene/transition";
+    return jsonApi(route, { projectId, baseRevision, sceneId, layerId, assetId, direction, durationTicks, x, y, scale, playback, kind: transition });
   }, textResult));
 
   server.registerTool("project_undo", {
@@ -317,14 +363,15 @@ function createServer(): McpServer {
   }, textResult));
 
   server.registerTool("project_export", {
-    description: "Export a PNG frame, sprite sheet, or sprite-sheet metadata file to the project's exports directory. Short video export is available in the studio.",
+    description: "Export a PNG frame, sprite sheet, sprite-sheet metadata, or a deterministic composed PNG sequence to the project's exports directory. The sequence can be used to encode video in a host-independent tool.",
     inputSchema: z.object({
       projectId: z.string().uuid(),
       assetId: z.string().uuid().optional(),
       frameId: z.string().uuid().optional(),
-      target: z.enum(["frame", "spriteSheet", "metadata"]),
+      target: z.enum(["frame", "spriteSheet", "metadata", "sequence"]),
     }),
   }, async ({ projectId, assetId, frameId, target }) => safely(async () => {
+    if (target === "sequence") return jsonApi("/api/export/sequence", { projectId, assetId });
     return jsonApi("/api/export/save", { projectId, assetId, frameId, target });
   }, textResult));
 

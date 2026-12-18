@@ -125,6 +125,10 @@ export async function readManifest(projectDirectory: string): Promise<ProjectMan
   validateDimensions(raw.canvas.width, raw.canvas.height);
   for (const asset of raw.assets) {
     validateDimensions(asset.width, asset.height);
+    if (asset.referenceRole !== undefined
+      && !["character", "background", "style", "pose", "prop"].includes(asset.referenceRole)) {
+      throw new Error(`O asset “${asset.name}” tem um papel de referência inválido.`);
+    }
     if (!Array.isArray(asset.frames) || asset.frames.length === 0) {
       throw new Error(`O asset “${asset.name}” não contém frames.`);
     }
@@ -169,6 +173,42 @@ export async function readManifest(projectDirectory: string): Promise<ProjectMan
         throw new Error(`O asset “${asset.name}” contém um ciclo de paleta inválido.`);
       }
       cycle.colors.forEach((color) => cycledColors.add(color.toLowerCase()));
+    }
+  }
+  if (raw.timeline) {
+    const { fps, scenes } = raw.timeline;
+    if (![12, 15, 24, 30].includes(fps) || !Number.isInteger(raw.timeline.outputScale)
+      || raw.timeline.outputScale < 1 || raw.timeline.outputScale > 4 || !Array.isArray(scenes)
+      || scenes.length > 20) throw new Error("A timeline contém configurações inválidas.");
+    const knownAssets = new Set(raw.assets.map((asset) => asset.id));
+    for (const scene of scenes) {
+      if (Array.isArray(scene.layers)) scene.layers.forEach((layer, index) => {
+        if (layer && typeof layer === "object") {
+          layer.id ??= `${scene.id}:layer:${index}`;
+          layer.name ??= raw.assets.find((asset) => asset.id === layer.assetId)?.name ?? `Camada ${index + 1}`;
+        }
+      });
+      if (!scene.id || !Number.isInteger(scene.durationTicks) || scene.durationTicks < 5
+        || scene.durationTicks > 3600 || scene.durationTicks % (120 / fps) !== 0
+        || !Array.isArray(scene.layers) || scene.layers.length < 1 || scene.layers.length > 8
+        || !["cut", "fade"].includes(scene.transitionOut.kind)
+        || !Number.isInteger(scene.transitionOut.durationTicks) || scene.transitionOut.durationTicks < 0
+        || scene.transitionOut.durationTicks > scene.durationTicks / 2
+        || (scene.transitionOut.kind === "cut" && scene.transitionOut.durationTicks !== 0)) {
+        throw new Error(`A cena “${scene.id}” contém configurações inválidas.`);
+      }
+      const sceneLayerIds = new Set<string>();
+      for (const layer of scene.layers) {
+        const layerAsset = raw.assets.find((asset) => asset.id === layer.assetId);
+        if (!layer.id || sceneLayerIds.has(layer.id) || !knownAssets.has(layer.assetId) || !Number.isFinite(layer.x) || !Number.isFinite(layer.y)
+          || Math.abs(layer.x) > 4096 || Math.abs(layer.y) > 4096
+          || !Number.isInteger(layer.scale) || layer.scale < 1 || layer.scale > 8
+          || !["loop", "once", "holdLast", "pingPong", "pingPongReverse"].includes(layer.playback)) {
+          throw new Error(`A cena “${scene.id}” contém uma camada inválida.`);
+        }
+        if (layerAsset?.referenceRole) throw new Error(`A referência “${layerAsset.name}” não pode ser usada como arte de cena.`);
+        sceneLayerIds.add(layer.id);
+      }
     }
   }
   return raw;

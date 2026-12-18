@@ -10,6 +10,8 @@ export interface AnimationFrame {
 
 export type PlaybackMode = "loop" | "once" | "pingPong" | "pingPongReverse";
 
+export type ReferenceRole = "character" | "background" | "style" | "pose" | "prop";
+
 export interface AnimationTag {
   id: string;
   name: string;
@@ -45,10 +47,13 @@ export interface PixelAsset {
   tags?: AnimationTag[];
   layers?: PixelLayer[];
   paletteCycles?: PaletteCycle[];
+  referenceRole?: ReferenceRole;
 }
 
 export interface SceneLayer {
+  id?: string;
   assetId: string;
+  name?: string;
   x: number;
   y: number;
   scale: number;

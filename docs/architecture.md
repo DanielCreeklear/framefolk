@@ -21,7 +21,9 @@ Browser studio ─ local API┘
 
 - Local project files are the source of truth.
 - Changes are atomic and undoable; stale edits fail with a revision conflict.
-- Video scenes reference editable project assets. Export uses the same project data and deterministic composition.
+- Video scenes reference reusable artwork assets as ordered layers. Reference-role assets stay out of the scene asset selector until converted back to artwork.
+- The deterministic core renders composed PNG sequences and scene previews; browser video recording is an optional adapter.
+- Motion plans are deterministic guidance returned through the shared MCP contract. Local motion review reports measurable frame differences without calling a model.
 - HTTP stays in the local service. Project storage and transactions live in core so other adapters can reuse the same rules.
 - Keep provider-specific setup outside the core. Avoid a provider framework until a concrete integration requires one.
 - Keep browser video encoding behind the export module; do not turn the studio into a general-purpose video editor.
@@ -32,4 +34,4 @@ Batch pixel edits into one operation, return concise project summaries, and read
 
 ## Current limits
 
-The implemented MVP supports local projects, PNG import/export, pixel edits, bounded sprite animation, a short scene timeline, and browser video export. It does not yet include an AI provider integration, a CLI, audio tracks, or a native desktop shell. Add those only against a concrete user need and update the technical specification when the product boundary changes.
+The implemented MVP supports local projects, role-labelled PNG references, pixel edits, bounded sprite animation, layered short scenes, motion guidance and review, deterministic PNG sequence export, and browser video export. It does not yet include an AI provider integration, a CLI, audio tracks, camera keyframes, or a native desktop shell. Add those only against a concrete user need and update the technical specification when the product boundary changes.

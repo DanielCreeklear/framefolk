@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type http from "node:http";
+import { PNG } from "pngjs";
+import { reviewAnimation } from "../../core/animation-review.js";
+import { readCompositedFrame } from "../../core/layers.js";
 import { readFrame } from "../../core/project.js";
 import type { AnimationTag, PlaybackMode } from "../../core/types.js";
 import { fail, readJson, sendJson } from "../http.js";
@@ -12,6 +15,17 @@ export async function handleAnimationRoutes(
 ): Promise<boolean> {
   const { method } = request;
   const route = url.pathname;
+
+  if (method === "POST" && route === "/api/animation/review") {
+    const body = await readJson(request);
+    const { directory, manifest } = await loadProject(String(body.projectId ?? ""));
+    const asset = manifest.assets.find((item) => item.id === body.assetId);
+    if (!asset) throw fail("O asset não existe neste projeto.", 404);
+    if (asset.kind !== "animation") throw fail("A revisão de movimento requer um asset de animação.");
+    const images = await Promise.all(asset.frames.map(async (frame) => PNG.sync.read(await readCompositedFrame(directory, asset, frame))));
+    sendJson(response, { review: reviewAnimation(images, (asset.playbackMode ?? "loop") === "loop") });
+    return true;
+  }
 
   if (method === "POST" && route === "/api/undo") {
     const body = await readJson(request);

@@ -178,6 +178,49 @@ button { color: inherit; }
 .onion-toggle { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #40514c; font-size: 12px; cursor: pointer; }
 .onion-toggle input { accent-color: var(--accent); }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.reference-board { margin: 10px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.reference-board summary, .motion-guide summary { color: #344440; cursor: pointer; font-size: 12px; font-weight: 650; }
+.reference-board summary span { margin-left: 5px; color: var(--muted); font: 10px "Cascadia Code", Consolas, monospace; }
+.reference-board > p, .motion-guide > p { margin: 7px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.reference-import-row { display: flex; gap: 6px; margin: 8px 0; }
+.reference-import-row select, .reference-row select, .scene-card-bottom select, .motion-guide-row select, .motion-guide-row input { min-width: 0; flex: 1; height: 30px; padding: 0 7px; color: #33423e; background: #f8f9f7; border: 1px solid #c4ceca; border-radius: 3px; font-size: 11px; }
+.reference-import-row .file-button { height: 30px; flex: 0 0 auto; padding: 0 8px; font-size: 10px; }
+.reference-row { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 6px; }
+.reference-row strong { min-width: 0; flex: 1; overflow: hidden; color: #40504b; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.reference-row select { flex: 0 0 132px; }
+.scene-preview { display: block; width: 100%; max-height: 126px; margin: 8px 0; object-fit: contain; image-rendering: pixelated; background-color: #e2e8e4; background-image: linear-gradient(45deg,#cbd4d0 25%,transparent 25%),linear-gradient(-45deg,#cbd4d0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd4d0 75%),linear-gradient(-45deg,transparent 75%,#cbd4d0 75%); background-position: 0 0,0 6px,6px -6px,-6px 0; background-size: 12px 12px; border: 1px solid var(--line); }
+.scene-layer-row { margin-top: 7px; padding: 6px 7px; background: #e9eeeb; }
+.scene-layer-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scene-layer-heading strong { min-width: 0; overflow: hidden; color: #42524d; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.scene-layer-heading > div { display: flex; flex: 0 0 auto; }
+.scene-layer-heading .mini-control { width: 21px; height: 21px; padding: 0; color: #64736e; border: 0; font-size: 11px; }
+.scene-layer-controls { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
+.scene-layer-controls label { display: flex; align-items: center; gap: 3px; color: var(--muted); font-size: 9px; }
+.scene-layer-controls input, .transition-duration input { width: 41px; min-width: 0; height: 25px; padding: 0 4px; color: #33423e; background: #f8f9f7; border: 1px solid #c4ceca; border-radius: 3px; font: 10px "Cascadia Code", Consolas, monospace; }
+.scene-layer-controls > select { min-width: 0; width: 92px; height: 25px; margin-left: auto; padding: 0 4px; color: #33423e; background: #f8f9f7; border: 1px solid #c4ceca; border-radius: 3px; font-size: 10px; }
+.scene-layer-row label:nth-of-type(3) input { width: 33px; }
+.scene-layer-add { margin-top: 7px; }
+.scene-card-bottom { gap: 6px; flex-wrap: wrap; }
+.scene-card-bottom > label:first-child { flex: 0 0 auto; }
+.scene-card-bottom .duration-input { width: 70px; flex: 0 0 70px; }
+.scene-card-bottom select { max-width: 130px; height: 26px; flex: 1 1 100px; }
+.transition-duration { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 9px; }
+.transition-duration input { width: 48px; }
+.sequence-export { width: 100%; margin-top: 7px; }
+.motion-guide { margin: 4px 0 12px; padding: 9px; background: #e9eeeb; border-left: 2px solid #73918a; }
+.motion-guide-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.motion-guide-row select { min-width: 130px; }
+.motion-guide-row .button { height: 30px; padding: 0 8px; font-size: 10px; }
+.motion-beats { display: grid; gap: 4px; margin: 9px 0; padding: 0; list-style: none; }
+.motion-beats li { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 5px; align-items: baseline; color: #40504b; font-size: 10px; }
+.motion-beats li > span { color: var(--accent); font: 10px "Cascadia Code", Consolas, monospace; }
+.motion-beats li strong { font-weight: 550; }
+.motion-beats li small { color: var(--muted); font-size: 9px; }
+.motion-notes, .motion-review ul { margin: 7px 0 0; padding-left: 17px; color: #586963; font-size: 10px; line-height: 1.5; }
+.motion-review { background: #e9eeeb; padding: 9px; }
+.motion-review .button { height: 28px; padding: 0 9px; font-size: 10px; }
+.review-summary { margin: 7px 0 0; color: #586963; font-size: 10px; line-height: 1.45; }
 .small-action { min-height: 30px; padding: 0 9px; color: #344440; background: #e6ebe8; border: 1px solid #c5cfca; border-radius: 3px; cursor: pointer; font-size: 11px; }
 .small-action:hover:not(:disabled) { color: var(--accent); border-color: #8fa39a; }
 .small-action:disabled, .mini-control:disabled { opacity: .4; cursor: default; }
