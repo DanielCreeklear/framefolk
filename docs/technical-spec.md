@@ -194,7 +194,7 @@ Keep the MCP surface small and batched. Every mutation includes a `projectId` an
 | `asset.preview` | Get a thumbnail or a specific bounded region/frame for visual review. | One preview plus dimensions; no full pixel dump. |
 | `animation.preview` | Get a compact contact sheet of consecutive frames to inspect motion. | One bounded contact sheet plus frame range. |
 | `animation_plan` | Return ordered poses, action beats, drawing notes, and review checks for a selected movement. | A compact deterministic plan; it does not draw frames. |
-| `animation_review` | Compare frame pixel data for duplicate poses, low change, large jumps, and loop seams. | Counts and warnings; no subjective quality score. |
+| `animation_review` | Compare visible frame pixels for duplicate poses, low change, abrupt changes over 25%, and loop seams. | Counts, affected frame pairs, and warnings; no subjective quality score. |
 | `asset_reference_edit` | Mark an imported image as a character, background, style, pose, or prop reference, or return it to artwork. | Updated role and project revision. |
 | `asset.draw` | Apply a batch of pixel operations to one frame/asset. | New revision, changed bounds, operation and pixel counts. |
 | `animation.edit` | Insert, duplicate, delete, reorder, or retime frames; mark key poses or set playback mode. | New revision and concise frame summary. |

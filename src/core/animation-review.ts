@@ -5,15 +5,19 @@ export interface AnimationReview {
   distinctFrames: number;
   duplicateAdjacentPairs: number[];
   averageChangedPercent: number;
+  largeChangePairs: Array<{ fromFrame: number; toFrame: number; changedPercent: number }>;
   loopSeamChangedPercent: number | null;
   warnings: string[];
 }
+
+const LARGE_CHANGE_THRESHOLD_PERCENT = 25;
 
 function changedPercent(left: PNG, right: PNG): number {
   if (left.width !== right.width || left.height !== right.height) return 100;
   let changed = 0;
   const pixels = left.width * left.height;
   for (let offset = 0; offset < left.data.length; offset += 4) {
+    if (left.data[offset + 3] === 0 && right.data[offset + 3] === 0) continue;
     if (left.data[offset] !== right.data[offset]
       || left.data[offset + 1] !== right.data[offset + 1]
       || left.data[offset + 2] !== right.data[offset + 2]
@@ -33,6 +37,9 @@ export function reviewAnimation(images: PNG[], looping: boolean): AnimationRevie
   const unique = new Set(fingerprints);
   const changed = images.slice(1).map((image, index) => changedPercent(images[index], image));
   const duplicateAdjacentPairs = changed.flatMap((percent, index) => percent === 0 ? [index + 1] : []);
+  const largeChangePairs = changed.flatMap((percent, index) => percent > LARGE_CHANGE_THRESHOLD_PERCENT
+    ? [{ fromFrame: index + 1, toFrame: index + 2, changedPercent: Number(percent.toFixed(1)) }]
+    : []);
   const loopSeamChangedPercent = looping && images.length > 1
     ? changedPercent(images[images.length - 1], images[0])
     : null;
@@ -52,8 +59,11 @@ export function reviewAnimation(images: PNG[], looping: boolean): AnimationRevie
   if (loopSeamChangedPercent !== null && loopSeamChangedPercent > 45) {
     warnings.push("A diferença entre o último e o primeiro quadro é grande; confira a emenda do loop.");
   }
-  if (changed.some((percent) => percent > 55)) {
-    warnings.push("Alguns quadros mudam mais da metade da imagem; confira se há saltos ou piscadas involuntárias.");
+  if (largeChangePairs.length > 0) {
+    const examples = largeChangePairs.slice(0, 3)
+      .map((pair) => `${pair.fromFrame}→${pair.toFrame} (${pair.changedPercent}%)`)
+      .join(", ");
+    warnings.push(`Há mudanças bruscas entre quadros (${examples}); confira se a pose ou o enquadramento salta sem intenção.`);
   }
 
   return {
@@ -61,6 +71,7 @@ export function reviewAnimation(images: PNG[], looping: boolean): AnimationRevie
     distinctFrames: unique.size,
     duplicateAdjacentPairs,
     averageChangedPercent: Number(averageChangedPercent.toFixed(1)),
+    largeChangePairs,
     loopSeamChangedPercent: loopSeamChangedPercent === null ? null : Number(loopSeamChangedPercent.toFixed(1)),
     warnings,
   };

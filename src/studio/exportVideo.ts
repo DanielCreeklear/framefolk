@@ -60,30 +60,11 @@ export async function exportProjectVideo({
   const drawingContext = context;
   drawingContext.imageSmoothingEnabled = false;
   const ticksPerVideoFrame = 120 / timeline.fps;
-  const stream = canvas.captureStream(timeline.fps);
   const chunks: BlobPart[] = [];
   const imageCache = new Map<string, { image: HTMLImageElement; url: string }>();
   const imageUrls: string[] = [];
-  let recorder: MediaRecorder;
-
-  try {
-    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
-  } catch (issue) {
-    stream.getTracks().forEach((track) => track.stop());
-    throw issue;
-  }
-
-  const recordingFinished = new Promise<Blob>((resolve, reject) => {
-    recorder.addEventListener("dataavailable", (event) => {
-      if (event.data.size > 0) chunks.push(event.data);
-    });
-    recorder.addEventListener("stop", () => {
-      resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
-    }, { once: true });
-    recorder.addEventListener("error", (event) => {
-      reject(new Error((event as ErrorEvent).message || "O navegador falhou ao gravar o vídeo."));
-    }, { once: true });
-  });
+  let stream: MediaStream | undefined;
+  let recorder: MediaRecorder | undefined;
 
   async function imageForLayer(assetId: string, tick: number, playback: "loop" | "once" | "holdLast" | "pingPong" | "pingPongReverse") {
     const layerAsset = project.assets.find((item) => item.id === assetId);
@@ -137,7 +118,22 @@ export async function exportProjectVideo({
 
   try {
     await drawScene(videoScenes[0], 0, 1);
-    recorder.start();
+    await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+    stream = canvas.captureStream(timeline.fps);
+    const activeRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+    recorder = activeRecorder;
+    const recordingFinished = new Promise<Blob>((resolve, reject) => {
+      activeRecorder.addEventListener("dataavailable", (event) => {
+        if (event.data.size > 0) chunks.push(event.data);
+      });
+      activeRecorder.addEventListener("stop", () => {
+        resolve(new Blob(chunks, { type: activeRecorder.mimeType || mimeType }));
+      }, { once: true });
+      activeRecorder.addEventListener("error", (event) => {
+        reject(new Error((event as ErrorEvent).message || "O navegador falhou ao gravar o vídeo."));
+      }, { once: true });
+    });
+    activeRecorder.start();
     let frameNumber = 0;
 
     for (let sceneIndex = 0; sceneIndex < videoScenes.length; sceneIndex += 1) {
@@ -155,7 +151,7 @@ export async function exportProjectVideo({
       }
     }
 
-    recorder.stop();
+    activeRecorder.stop();
     const video = await recordingFinished;
     if (video.size === 0) throw new Error("O navegador gerou um vídeo vazio. Tente exportar novamente.");
 
@@ -168,10 +164,10 @@ export async function exportProjectVideo({
     URL.revokeObjectURL(downloadUrl);
     return extension;
   } catch (issue) {
-    if (recorder.state !== "inactive") recorder.stop();
+    if (recorder && recorder.state !== "inactive") recorder.stop();
     throw issue;
   } finally {
     imageUrls.forEach((imageUrl) => URL.revokeObjectURL(imageUrl));
-    stream.getTracks().forEach((track) => track.stop());
+    stream?.getTracks().forEach((track) => track.stop());
   }
 }

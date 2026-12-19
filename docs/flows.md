@@ -95,9 +95,10 @@ flowchart TD
 Refs[Role-labelled character, style, pose, and background references] --> Bible[Lock identity, palette, light, and environment]
 Bible --> Assets[Draw reusable background, character, and prop art]
 Assets --> Story[Outline visual progression when useful]
-Story --> Scenes[Create an ordered scene list]
+Story --> Shots[Choose shot size, subject position, facing, action beat, and duration]
+Shots --> Scenes[Create an ordered scene list]
 Scenes --> Compose[Place reusable assets in up to eight layers per scene]
-Compose --> Preview[Review composed scene previews and timing]
+Compose --> Preview[Review scene previews, action cuts, and timing]
 Preview --> Decision{Review}
 Decision -->|Revise art or motion| Assets
 Decision -->|Adjust timing, layers, or order| Compose

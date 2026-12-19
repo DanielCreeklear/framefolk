@@ -65,7 +65,7 @@ const drawingOperation = z.discriminatedUnion("op", [
 ]);
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: "framefolk", version: "0.1.14" });
+  const server = new McpServer({ name: "framefolk", version: "0.1.15" });
 
   server.registerTool("animation_plan", {
     description: "Create a compact pixel-art motion plan before drawing. Use it when actual subject movement is requested; camera moves, cuts, and fades do not count as character animation. Draw key poses first, then original breakdown poses; do not rely on duplicated frames or generic pixel tweening.",
@@ -243,7 +243,7 @@ function createServer(): McpServer {
   });
 
   server.registerTool("animation_review", {
-    description: "Run a local, token-free motion check for duplicate frames, large frame jumps, and loop-seam changes. Treat findings as review hints, not an aesthetic score; always inspect the contact sheet and playback.",
+    description: "Run a local, token-free motion check for duplicate frames, abrupt changes affecting over a quarter of visible pixels, and loop-seam changes. The result identifies frame pairs for review; it is not an aesthetic score. Inspect those poses, the contact sheet, and playback.",
     inputSchema: z.object({ projectId: z.string().uuid(), assetId: z.string().uuid() }),
   }, async ({ projectId, assetId }) => safely(async () => {
     return jsonApi("/api/animation/review", { projectId, assetId });

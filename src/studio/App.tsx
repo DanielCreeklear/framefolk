@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playbackFrames } from "../core/animation.js";
+import type { AnimationReview } from "../core/animation-review.js";
 import type { AnimationTag, DrawPixel, PaletteCycle, PixelLayer, PlaybackMode, ProjectSummary, ReferenceRole, SceneLayer } from "../core/types.js";
 import { AnimationPanel } from "./AnimationPanel.js";
 import { api, pngFileToBase64 } from "./api.js";
@@ -29,7 +30,7 @@ export function App() {
   const [sceneAssetId, setSceneAssetId] = useState("");
   const [busy, setBusy] = useState(false);
   const [videoProgress, setVideoProgress] = useState("");
-  const [review, setReview] = useState<{ warnings: string[]; duplicateAdjacentPairs: number[]; distinctFrames: number; frameCount: number; averageChangedPercent: number; loopSeamChangedPercent: number | null } | null>(null);
+  const [review, setReview] = useState<AnimationReview | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
